@@ -1,25 +1,46 @@
-.portais { display: grid; gap: 1rem; }
-.portais-topo h1 { margin: 0; }
-.portais-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0.6rem; }
-.portais-cartao { display: grid; gap: 0.2rem; padding: 0.7rem 0.8rem; background: #fff; border: 1px solid #dbe3df; border-radius: 0.8rem; }
-.portais-cartao span { font-size: 0.78rem; color: #4b5f77; }
-.portais-cartao strong { font-size: 1.5rem; color: #0f2440; line-height: 1.1; }
-.portais-cartao.portais-logado { border-left: 4px solid #2f7d32; }
-.portais-cartao.portais-recusado { border-left: 4px solid #b3261e; }
-.portais-cartao.portais-impedido { border-left: 4px solid #b06a00; }
-.portais-cartao.portais-inconclusivo { border-left: 4px solid #5b6b80; }
-.portais-cartao.portais-dados_pendentes { border-left: 4px solid #6a4c9c; }
-.portais-cartao.portais-erro { border-left: 4px solid #8c1d18; }
-.portais-cartao.portais-nao_testado { border-left: 4px solid #9aa7b4; }
-.portais-filtros { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; }
-.portais-filtros label { flex: 1 1 220px; }
-.portais-tabela { overflow-x: auto; background: #fff; border: 1px solid #dbe3df; border-radius: 0.85rem; }
-.portais-tabela table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-.portais-tabela caption { padding: 0.6rem 0.7rem; text-align: left; }
-.portais-tabela th, .portais-tabela td { padding: 0.6rem 0.7rem; text-align: left; vertical-align: top; border-bottom: 1px solid #edf1ee; }
-.portais-tabela th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.02em; color: #4b5f77; }
-.portais-url { font-size: 0.78rem; word-break: break-all; }
-.portais-badge { display: inline-block; padding: 0.12rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+.portais { display: grid; gap: 0.9rem; }
+.portais-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem; }
+.portais-kicker { margin: 0; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #4c7a2f; }
+.portais-head h1 { margin: 0.15rem 0 0.2rem; }
+.portais-sub { margin: 0; max-width: 62ch; font-size: 0.86rem; color: #52637a; }
+.portais-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.55rem; }
+.portais-kpi { display: grid; gap: 0.1rem; padding: 0.6rem 0.75rem; background: #fff; border: 1px solid #dbe3df; border-radius: 0.55rem; }
+.portais-kpi span { font-size: 0.72rem; color: #52637a; }
+.portais-kpi strong { font-size: 1.55rem; line-height: 1.1; color: #0f2540; font-weight: 700; font-variant-numeric: tabular-nums; }
+.portais-kpi small { font-size: 0.7rem; color: #7a8896; }
+.portais-kpi-ok strong { color: #386d12; }
+.portais-kpi-warn strong { color: #8a5600; }
+.portais-cobertura { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: #e6ebee; }
+.portais-seg { display: block; height: 100%; }
+.portais-seg-ok { background: #4a8b2c; }
+.portais-seg-warn { background: #cf8a00; }
+.portais-seg-mute { background: #c3ccd3; }
+.portais-portais { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.35rem; }
+.portais-portal { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.2rem 0.4rem; padding: 0.4rem 0.5rem; background: #fff; border: 1px solid #dbe3df; border-radius: 0.45rem; cursor: pointer; text-align: left; font-size: 0.76rem; }
+.portais-portal:hover { border-color: #9fb6cd; background: #f8fbfe; }
+.portais-portal.is-active { border-color: #022259; box-shadow: inset 3px 0 #022259; background: #f4f8fd; }
+.portais-portal-id { font-weight: 700; color: #022259; }
+.portais-portal-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #334a63; }
+.portais-portal-num { font-variant-numeric: tabular-nums; color: #52637a; font-size: 0.72rem; }
+.portais-portal-bar { grid-column: 1 / -1; height: 3px; border-radius: 999px; background: #e8edf1; overflow: hidden; }
+.portais-portal-bar i { display: block; height: 100%; background: #4a8b2c; }
+.portais-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.portais-filtros label { display: grid; gap: 0.2rem; font-size: 0.76rem; color: #334a63; font-weight: 600; }
+.portais-filtros input, .portais-filtros select { min-height: 34px; font-size: 0.84rem; }
+.portais-busca { flex: 1 1 260px; }
+.portais-limpar { border: 1px solid #c5d3e0; background: #fff; border-radius: 0.35rem; padding: 0.3rem 0.6rem; font-size: 0.78rem; color: #26486f; cursor: pointer; }
+.portais-limpar:hover { background: #f1f6fb; }
+.portais-tabela { overflow: auto; background: #fff; border: 1px solid #dbe3df; border-radius: 0.55rem; }
+.portais-tabela table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.portais-caption { padding: 0.5rem 0.65rem; text-align: left; font-size: 0.74rem; color: #6a7b8c; }
+.portais-tabela th { position: sticky; top: 0; z-index: 1; background: #f4f7fa; color: #50637a; font-size: 0.68rem; letter-spacing: 0.03em; text-transform: uppercase; font-weight: 700; text-align: left; padding: 0.45rem 0.55rem; border-bottom: 1px solid #dfe7ee; white-space: nowrap; }
+.portais-tabela td { padding: 0.45rem 0.55rem; border-top: 1px solid #edf1f4; vertical-align: top; }
+.portais-tabela tbody tr:hover td { background: #f8fbfd; }
+.portais-tabela tr.is-inativo td { opacity: 0.65; }
+.portais-col-cliente { min-width: 170px; max-width: 260px; font-weight: 600; color: #12294a; }
+.portais-col-senha code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76rem; background: #f1f4f7; padding: 0.05rem 0.3rem; border-radius: 0.25rem; }
+.portais-link { border: 0; background: none; padding: 0; margin-left: 0.3rem; color: #1d4f91; font-size: 0.74rem; text-decoration: underline; cursor: pointer; }
+.portais-badge { display: inline-flex; align-items: center; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; background: #eef1f4; color: #40526b; white-space: nowrap; }
 .portais-badge.portais-logado { background: #e6f2e4; color: #22551f; }
 .portais-badge.portais-recusado { background: #fbe9e7; color: #8c1d18; }
 .portais-badge.portais-impedido { background: #fdf0d9; color: #6d4300; }
@@ -27,7 +48,29 @@
 .portais-badge.portais-dados_pendentes { background: #efe9f8; color: #4a3177; }
 .portais-badge.portais-erro { background: #f5dedc; color: #6f1510; }
 .portais-badge.portais-nao_testado { background: #eef1f4; color: #45576a; }
-.portais-link { margin-left: 0.4rem; background: none; border: 0; padding: 0; color: #1d4f91; text-decoration: underline; cursor: pointer; font: inherit; }
-.portais-acoes-linha { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.portais-acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
-.portais-historico ul { margin: 0.6rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+.portais-detalhe { margin-top: 0.15rem; font-size: 0.72rem; color: #5b6b7d; max-width: 34ch; overflow-wrap: anywhere; }
+.portais-url { margin-top: 0.1rem; font-size: 0.7rem; color: #7a8896; word-break: break-all; max-width: 30ch; }
+.portais-portal-ref b { color: #022259; }
+.portais-col-data { white-space: nowrap; font-size: 0.76rem; color: #55677a; }
+.portais-col-acoes { white-space: nowrap; }
+.portais-col-acoes button { padding: 0.2rem 0.45rem; min-height: 26px; font-size: 0.72rem; border-radius: 0.3rem; margin-right: 0.2rem; }
+.portais-tag { font-style: normal; margin-left: 0.3rem; padding: 0.05rem 0.3rem; border-radius: 0.25rem; background: #eef1f4; color: #5b6b7d; font-size: 0.68rem; }
+.portais-muted { margin: 0; color: #5b6b7d; font-size: 0.82rem; }
+.portais-vazio { margin: 0; padding: 1rem; text-align: center; color: #5b6b7d; font-size: 0.85rem; border: 1px dashed #cfd9e2; border-radius: 0.5rem; }
+.portais-edicao, .portais-historico { display: grid; gap: 0.55rem; padding: 0.85rem 0.95rem; background: #fff; border: 1px solid #cfdce8; border-left: 3px solid #022259; border-radius: 0.5rem; }
+.portais-edicao-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.portais-edicao-head h2 { margin: 0; font-size: 0.98rem; }
+.portais-fechar { border: 1px solid #c5d3e0; background: #fff; border-radius: 0.3rem; padding: 0.2rem 0.5rem; font-size: 0.76rem; cursor: pointer; }
+.portais-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.5rem 0.7rem; }
+.portais-campos label { display: grid; gap: 0.2rem; font-size: 0.78rem; }
+.portais-check { display: flex !important; align-items: center; gap: 0.4rem; }
+.portais-acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.portais-primario { background: #386d12; color: #fff; border: 0; }
+.portais-primario:hover:enabled { background: #2f5c0f; }
+.portais-historico ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+.portais-historico li { display: grid; gap: 0.1rem; font-size: 0.8rem; }
+.portais-historico li span { color: #5b6b7d; font-size: 0.76rem; }
+@media (max-width: 720px) {
+  .portais-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portais-portais { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
