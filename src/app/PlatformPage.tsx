@@ -13,6 +13,7 @@ import { Portfolios } from '@/features/usuarios/Portfolios';
 import { QueryView } from '@/features/usuarios/shared';
 import '@/features/usuarios/admin.css';
 import '@/features/configuracoes/settings.css';
+import '@/features/configuracoes/corporate.css';
 
 export function PlatformPage({ role }: { role: EntryRole }) {
   const { user } = useAuth();
