@@ -406,7 +406,6 @@ export function PortaisPage() {
                 <th scope="col">Usuário / código</th>
                 <th scope="col">Senha</th>
                 <th scope="col">Login</th>
-                <th scope="col">Testado</th>
                 <th scope="col">Ações</th>
               </tr>
             </thead>
@@ -414,18 +413,19 @@ export function PortaisPage() {
               {lista.map((item) => (
                 <tr key={item.id} className={item.ativo ? undefined : 'is-inativo'}>
                   <td className="portais-col-cliente">
-                    <span>{item.cliente || '—'}</span>
+                    <span className="portais-cliente-nome" title={item.cliente}>
+                      {item.cliente || '—'}
+                    </span>
                     {!item.ativo && <em className="portais-tag">inativo</em>}
                   </td>
                   <td>
                     {item.urlId ? (
-                      <span className="portais-portal-ref" title={item.url}>
+                      <span className="portais-portal-ref" title={`${item.urlId} ${urlNome.get(item.urlId) ?? ''} · ${item.url}`}>
                         <b>{item.urlId}</b> {urlNome.get(item.urlId) ?? ''}
                       </span>
                     ) : (
                       <span className="portais-muted">sem portal</span>
                     )}
-                    <div className="portais-url">{item.url}</div>
                   </td>
                   <td>
                     <span>{item.usuario || '—'}</span>
@@ -449,8 +449,8 @@ export function PortaisPage() {
                     {item.testePedidoEm && (
                       <div className="portais-url">teste pedido {dataCurta(item.testePedidoEm)}</div>
                     )}
+                    {item.testadoEm && <div className="portais-url">testado {dataCurta(item.testadoEm)}</div>}
                   </td>
-                  <td className="portais-col-data">{dataCurta(item.testadoEm)}</td>
                   <td className="portais-col-acoes">
                     <button
                       type="button"

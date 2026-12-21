@@ -31,7 +31,16 @@
 .portais-limpar { border: 1px solid #c5d3e0; background: #fff; border-radius: 0.35rem; padding: 0.3rem 0.6rem; font-size: 0.78rem; color: #26486f; cursor: pointer; }
 .portais-limpar:hover { background: #f1f6fb; }
 .portais-tabela { overflow: auto; background: #fff; border: 1px solid #dbe3df; border-radius: 0.55rem; }
-.portais-tabela table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.portais-tabela table { width: 100%; border-collapse: collapse; font-size: 0.82rem; table-layout: fixed; }
+.portais-tabela th:nth-child(1) { width: 24%; }
+.portais-tabela th:nth-child(2) { width: 15%; }
+.portais-tabela th:nth-child(3) { width: 14%; }
+.portais-tabela th:nth-child(4) { width: 11%; }
+.portais-tabela th:nth-child(5) { width: 22%; }
+.portais-tabela th:nth-child(6) { width: 14%; }
+.portais-cliente-nome { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.portais-portal-ref { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portais-col-login .portais-detalhe { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .portais-caption { padding: 0.5rem 0.65rem; text-align: left; font-size: 0.74rem; color: #6a7b8c; }
 .portais-tabela th { position: sticky; top: 0; z-index: 1; background: #f4f7fa; color: #50637a; font-size: 0.68rem; letter-spacing: 0.03em; text-transform: uppercase; font-weight: 700; text-align: left; padding: 0.45rem 0.55rem; border-bottom: 1px solid #dfe7ee; white-space: nowrap; }
 .portais-tabela td { padding: 0.45rem 0.55rem; border-top: 1px solid #edf1f4; vertical-align: top; }
@@ -53,7 +62,7 @@
 .portais-portal-ref b { color: #022259; }
 .portais-col-data { white-space: nowrap; font-size: 0.76rem; color: #55677a; }
 .portais-col-acoes { white-space: nowrap; }
-.portais-col-acoes button { padding: 0.2rem 0.45rem; min-height: 26px; font-size: 0.72rem; border-radius: 0.3rem; margin-right: 0.2rem; }
+.portais-col-acoes button { padding: 0.15rem 0.35rem; min-height: 22px; font-size: 0.68rem; border-radius: 0.3rem; margin: 0 0.15rem 0.15rem 0; }
 .portais-tag { font-style: normal; margin-left: 0.3rem; padding: 0.05rem 0.3rem; border-radius: 0.25rem; background: #eef1f4; color: #5b6b7d; font-size: 0.68rem; }
 .portais-muted { margin: 0; color: #5b6b7d; font-size: 0.82rem; }
 .portais-vazio { margin: 0; padding: 1rem; text-align: center; color: #5b6b7d; font-size: 0.85rem; border: 1px dashed #cfd9e2; border-radius: 0.5rem; }
