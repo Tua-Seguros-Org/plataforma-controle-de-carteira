@@ -7,6 +7,7 @@ import {
   type D10Log,
   type D10Resumo,
 } from './api';
+import { SITUACOES } from '@/features/portais/api';
 import './d10.css';
 
 function hora(valor: string | null) {
@@ -36,6 +37,11 @@ function dataCurta(iso: string) {
   return `${d}/${m}`;
 }
 
+function rotuloLogin(id: string | null | undefined) {
+  if (!id) return 'Sem credencial';
+  return SITUACOES.find((x) => x.id === id)?.label ?? id;
+}
+
 const STATUS_LABEL: Record<string, string> = {
   pendente: 'Na fila',
   rodando: 'Rodando',
@@ -52,6 +58,7 @@ export function D10Page() {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
+  const [filtroLogin, setFiltroLogin] = useState('');
   const [agora, setAgora] = useState(Date.now());
   const inicioRef = useRef<number>(0);
 
@@ -147,10 +154,28 @@ export function D10Page() {
     }
   }
 
+  const kpiLogin = useMemo(() => {
+    let logado = 0, sem = 0, desatualizada = 0, outro = 0;
+    for (const c of contratos) {
+      if (!c.loginSituacao) sem++;
+      else if (c.loginSituacao === 'logado') logado++;
+      else if (c.loginSituacao === 'recusado') desatualizada++;
+      else outro++;
+    }
+    return { logado, sem, desatualizada, outro };
+  }, [contratos]);
+
+  const passaLogin = useCallback((c: D10Contrato) => {
+    if (!filtroLogin) return true;
+    if (filtroLogin === 'sem') return !c.loginSituacao;
+    if (filtroLogin === 'pendente') return !!c.loginSituacao && c.loginSituacao !== 'logado';
+    return c.loginSituacao === filtroLogin;
+  }, [filtroLogin]);
+
   const lista = useMemo(() => {
     const termo = busca.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    if (!termo) return contratos;
-    return contratos.filter((c) =>
+    if (!termo) return contratos.filter(passaLogin);
+    return contratos.filter(passaLogin).filter((c) =>
       [c.cliente, c.operadora, c.produto, c.policyNumber]
         .join(' ')
         .normalize('NFD')
@@ -158,7 +183,7 @@ export function D10Page() {
         .toLowerCase()
         .includes(termo),
     );
-  }, [contratos, busca]);
+  }, [contratos, busca, passaLogin]);
 
   const emAndamento = acompanhando !== null;
   const logs = atual?.logs ?? [];
@@ -252,6 +277,21 @@ export function D10Page() {
             onChange={(e) => setBusca(e.target.value)}
           />
         </div>
+        {contratos.length > 0 && (
+          <div className="d10-login-resumo">
+            <span className="d10-login-chip d10-lg-ok">Login confirmado: {kpiLogin.logado}</span>
+            <span className="d10-login-chip d10-lg-bad">Credencial desatualizada: {kpiLogin.desatualizada}</span>
+            <span className="d10-login-chip d10-lg-warn">Outras pendências: {kpiLogin.outro}</span>
+            <span className="d10-login-chip d10-lg-none">Sem credencial: {kpiLogin.sem}</span>
+            <select value={filtroLogin} onChange={(e) => setFiltroLogin(e.target.value)} aria-label="Filtrar por login">
+              <option value="">Todos</option>
+              <option value="logado">Login confirmado</option>
+              <option value="pendente">Não confirmados</option>
+              <option value="recusado">Credencial desatualizada</option>
+              <option value="sem">Sem credencial</option>
+            </select>
+          </div>
+        )}
         {contratos.length === 0 ? (
           <p className="d10-vazio">Nenhum snapshot do D-10 ainda. Rode o D-10 agora para gerar o lote de hoje.</p>
         ) : (
@@ -265,6 +305,7 @@ export function D10Page() {
                   <th>Apólice</th>
                   <th>Vence</th>
                   <th>Dias</th>
+                  <th>Login no portal</th>
                 </tr>
               </thead>
               <tbody>
@@ -276,6 +317,10 @@ export function D10Page() {
                     <td>{c.policyNumber}</td>
                     <td>{dataCurta(c.dueDate)}</td>
                     <td>{c.diasRestantes === 0 ? 'hoje' : `${c.diasRestantes}d`}</td>
+                    <td className={`d10-login d10-lg-${c.loginSituacao ?? 'sem'}`}>
+                      {rotuloLogin(c.loginSituacao)}
+                      {c.loginPortal && <small>{c.loginPortal}{c.loginUsuario ? ` · ${c.loginUsuario}` : ''}</small>}
+                    </td>
                   </tr>
                 ))}
               </tbody>

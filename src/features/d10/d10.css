@@ -40,3 +40,14 @@
 @media (max-width: 720px) {
   .d10-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.d10-login-resumo { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.4rem 0 0.5rem; }
+.d10-login-chip { font-size: 0.74rem; font-weight: 600; border-radius: 999px; padding: 0.12rem 0.5rem; background: #eef1f4; color: #45576a; }
+.d10-login-chip.d10-lg-ok, .d10-login.d10-lg-logado { color: #22551f; }
+.d10-login-chip.d10-lg-ok { background: #e6f2e4; }
+.d10-login-chip.d10-lg-bad { background: #fbe9e7; color: #8c1d18; }
+.d10-login-chip.d10-lg-warn { background: #fdf0d9; color: #6d4300; }
+.d10-login.d10-lg-recusado { color: #8c1d18; font-weight: 600; }
+.d10-login.d10-lg-logado { font-weight: 600; }
+.d10-login.d10-lg-sem { color: #7a8896; }
+.d10-login small { display: block; font-weight: 400; color: #7a8896; font-size: 0.7rem; }

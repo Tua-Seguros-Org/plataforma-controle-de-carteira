@@ -37,7 +37,7 @@ function descrever(e: Evento): { texto: string; detalhe: string; tom: Tom; rotul
     const base = `${perfil}${onde ? ` — ${onde}` : ''}`;
     if (resultado === 'logado') return { texto: `Logou no ${base}`, detalhe: motivo, tom: 'ok', rotulo: 'login' };
     if (resultado === 'recusado')
-      return { texto: `Não logou no ${base}: credencial recusada`, detalhe: motivo, tom: 'erro', rotulo: 'login' };
+      return { texto: `Não logou no ${base}: credencial desatualizada (senha/usuário recusados pelo portal)`, detalhe: motivo, tom: 'erro', rotulo: 'login' };
     if (resultado === 'impedido')
       return { texto: `Não logou no ${base}: portal bloqueou (impedido)`, detalhe: motivo, tom: 'alerta', rotulo: 'login' };
     if (resultado === 'dados_pendentes')

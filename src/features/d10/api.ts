@@ -38,6 +38,11 @@ export type D10Contrato = {
   policyNumber: string;
   dueDate: string;
   diasRestantes: number;
+  acessoId?: string | null;
+  loginSituacao?: string | null;
+  loginDetalhe?: string | null;
+  loginUsuario?: string | null;
+  loginPortal?: string | null;
   emitePendente: boolean;
   competencia: number | null;
 };

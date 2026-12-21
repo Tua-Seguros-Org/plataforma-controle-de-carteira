@@ -42,9 +42,9 @@ export type HistoricoItem = {
 export const SITUACOES = [
   { id: 'nao_testado', label: 'Não testado' },
   { id: 'logado', label: 'Login confirmado' },
-  { id: 'recusado', label: 'Credencial recusada' },
+  { id: 'recusado', label: 'Credencial desatualizada' },
   { id: 'impedido', label: 'Bloqueado pelo portal' },
-  { id: 'inconclusivo', label: 'Inconclusivo' },
+  { id: 'inconclusivo', label: 'Sem confirmação' },
   { id: 'dados_pendentes', label: 'Faltam dados' },
   { id: 'erro', label: 'Erro na verificação' },
 ] as const;
