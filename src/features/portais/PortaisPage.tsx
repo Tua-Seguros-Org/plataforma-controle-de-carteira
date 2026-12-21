@@ -52,6 +52,7 @@ export function PortaisPage() {
   const [historico, setHistorico] = useState<{ acesso: Acesso; itens: HistoricoItem[] } | null>(null);
   const [verSenha, setVerSenha] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [enviando, setEnviando] = useState(false);
 
   const carregar = useCallback(async () => {
     setErro('');
@@ -109,6 +110,20 @@ export function PortaisPage() {
     setFiltroSituacao('');
   }
 
+  async function enviarGalt() {
+    setEnviando(true);
+    setErro('');
+    try {
+      const r = await portaisCall<{ enviados: number }>('acessos.enviar_galt', {});
+      setAviso(`${r.enviados} acesso(s) pendente(s) enviados para o Galt resolver. O resultado volta no status de cada acesso e nos Logs.`);
+      await carregar();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível enviar as pendências.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   async function pedirTeste(item: Acesso) {
     setOcupado(true);
     setAviso('');
@@ -162,6 +177,16 @@ export function PortaisPage() {
             Credenciais das operadoras usadas na conferência. Edição direto na plataforma; o login é validado pelo
             worker.
           </p>
+        </div>
+        <div className="portais-head-acao">
+          <button
+            type="button"
+            className="portais-galt"
+            disabled={enviando || total === 0 || confirmados === total}
+            onClick={() => void enviarGalt()}
+          >
+            {enviando ? 'Enviando…' : 'Enviar pendências para o Galt'}
+          </button>
         </div>
       </header>
 

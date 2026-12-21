@@ -83,3 +83,8 @@
   .portais-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .portais-portais { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.portais-head-acao { flex: 1 1 auto; display: flex; justify-content: flex-end; }
+.portais .portais-galt { background: #022259; color: #fff; border: 0; border-radius: 0.4rem; padding: 0.45rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.portais .portais-galt:hover:enabled { background: #0d3a75; }
+.portais .portais-galt:disabled { opacity: 0.55; cursor: default; }
