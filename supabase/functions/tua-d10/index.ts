@@ -7,7 +7,13 @@ const MOLTRIO = 'https://tuaseguros-insurance.moltrio.com.br/api/v1'
 const SUPA = Deno.env.get('SUPABASE_URL') ?? ''
 const SVC = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 const ANON = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-const headers = { 'content-type': 'application/json', 'cache-control': 'no-store' }
+const headers = {
+  'content-type': 'application/json',
+  'cache-control': 'no-store',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+}
 
 function json(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), { status, headers })
@@ -172,6 +178,7 @@ async function executar(execucaoId: number | null, mol: string, dias: number) {
 }
 
 Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'GET' && request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
   const auth = request.headers.get('authorization') ?? ''
   const token = auth.replace(/^Bearer\s+/i, '').trim()
