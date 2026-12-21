@@ -11,6 +11,8 @@ type Rascunho = {
   ativo: boolean;
 };
 
+const PENDENTES = new Set(['recusado', 'impedido', 'inconclusivo', 'dados_pendentes', 'erro']);
+
 function dataCurta(valor: string | null) {
   if (!valor) return '—';
   const data = new Date(valor);
@@ -33,9 +35,13 @@ function rascunhoDe(item: Acesso): Rascunho {
   };
 }
 
+function normaliza(valor: string) {
+  return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 export function PortaisPage() {
   const [urls, setUrls] = useState<PortalUrl[]>([]);
-  const [acessos, setAcessos] = useState<Acesso[] | null>(null);
+  const [todos, setTodos] = useState<Acesso[] | null>(null);
   const [busca, setBusca] = useState('');
   const [filtroUrl, setFiltroUrl] = useState('');
   const [filtroSituacao, setFiltroSituacao] = useState('');
@@ -50,32 +56,58 @@ export function PortaisPage() {
   const carregar = useCallback(async () => {
     setErro('');
     try {
-      const args: Record<string, unknown> = {};
-      if (busca.trim()) args.busca = busca.trim();
-      if (filtroUrl) args.urlId = filtroUrl;
-      if (filtroSituacao) args.situacao = filtroSituacao;
       const [lista, portais] = await Promise.all([
-        portaisCall<Acesso[]>('acessos.listar', args),
+        portaisCall<Acesso[]>('acessos.listar', {}),
         portaisCall<PortalUrl[]>('urls.listar'),
       ]);
-      setAcessos(lista);
+      setTodos(lista);
       setUrls(portais);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível carregar os acessos.');
     }
-  }, [busca, filtroUrl, filtroSituacao]);
+  }, []);
 
   useEffect(() => {
     void carregar();
   }, [carregar]);
 
+  const urlNome = useMemo(() => new Map(urls.map((u) => [u.id, u.nome])), [urls]);
+
   const contagem = useMemo(() => {
     const base: Record<string, number> = {};
-    for (const item of acessos ?? []) base[item.situacaoLogin] = (base[item.situacaoLogin] ?? 0) + 1;
+    for (const item of todos ?? []) base[item.situacaoLogin] = (base[item.situacaoLogin] ?? 0) + 1;
     return base;
-  }, [acessos]);
+  }, [todos]);
 
-  const total = acessos?.length ?? 0;
+  const total = todos?.length ?? 0;
+  const confirmados = contagem.logado ?? 0;
+  const naoTestados = contagem.nao_testado ?? 0;
+  const alertas = total - confirmados - naoTestados;
+  const pct = (n: number) => (total > 0 ? `${Math.round((n / total) * 100)}%` : '0%');
+
+  const lista = useMemo(() => {
+    if (!todos) return [];
+    const termo = normaliza(busca.trim());
+    return todos.filter((item) => {
+      if (filtroUrl === 'sem_url' && item.urlId) return false;
+      if (filtroUrl && filtroUrl !== 'sem_url' && item.urlId !== filtroUrl) return false;
+      if (filtroSituacao === 'pendencia' && !PENDENTES.has(item.situacaoLogin)) return false;
+      if (filtroSituacao && filtroSituacao !== 'pendencia' && item.situacaoLogin !== filtroSituacao) return false;
+      if (!termo) return true;
+      const alvo = normaliza(
+        [item.cliente, item.usuario, item.codigoEmpresa, item.urlId ? urlNome.get(item.urlId) ?? '' : '']
+          .join(' '),
+      );
+      return alvo.includes(termo);
+    });
+  }, [todos, busca, filtroUrl, filtroSituacao, urlNome]);
+
+  const temFiltro = Boolean(busca.trim() || filtroUrl || filtroSituacao);
+  function limparFiltros() {
+    setBusca('');
+    setFiltroUrl('');
+    setFiltroSituacao('');
+  }
 
   async function pedirTeste(item: Acesso) {
     setOcupado(true);
@@ -122,55 +154,93 @@ export function PortaisPage() {
 
   return (
     <section className="portais" aria-labelledby="portais-titulo">
-      <header className="portais-topo">
+      <header className="portais-head">
         <div>
+          <p className="portais-kicker">Operação D-10 · credenciais</p>
           <h1 id="portais-titulo">Acessos aos portais</h1>
-          <p className="adm-muted">
-            Credenciais das operadoras usadas na conferência do D-10. Edição direto na plataforma; o
-            resultado do login é atualizado pelo worker.
+          <p className="portais-sub">
+            Credenciais das operadoras usadas na conferência. Edição direto na plataforma; o login é validado pelo
+            worker.
           </p>
         </div>
       </header>
 
-      <div className="portais-resumo" aria-label="Resumo por situação de login">
-        <div className="portais-cartao">
-          <span>Total</span>
+      <div className="portais-kpis">
+        <article className="portais-kpi">
+          <span>Total de acessos</span>
           <strong>{total}</strong>
-        </div>
-        {SITUACOES.map((s) => (
-          <div key={s.id} className={`portais-cartao portais-${s.id}`}>
-            <span>{s.label}</span>
-            <strong>{contagem[s.id] ?? 0}</strong>
-          </div>
-        ))}
+          <small>{urls.length} portais</small>
+        </article>
+        <article className="portais-kpi portais-kpi-ok">
+          <span>Login confirmado</span>
+          <strong>{confirmados}</strong>
+          <small>{pct(confirmados)} do total</small>
+        </article>
+        <article className="portais-kpi portais-kpi-warn">
+          <span>Com pendência</span>
+          <strong>{alertas}</strong>
+          <small>recusa, bloqueio ou dado faltando</small>
+        </article>
+        <article className="portais-kpi">
+          <span>Não testados</span>
+          <strong>{naoTestados}</strong>
+          <small>{pct(naoTestados)} do total</small>
+        </article>
       </div>
 
-      <div className="adm-toolbar portais-filtros">
-        <label>
-          Buscar
+      {total > 0 && (
+        <div
+          className="portais-cobertura"
+          role="img"
+          aria-label={`Cobertura: ${confirmados} confirmados, ${alertas} com pendência, ${naoTestados} não testados`}
+        >
+          <span className="portais-seg portais-seg-ok" style={{ width: `${(confirmados / total) * 100}%` }} />
+          <span className="portais-seg portais-seg-warn" style={{ width: `${(alertas / total) * 100}%` }} />
+          <span className="portais-seg portais-seg-mute" style={{ width: `${(naoTestados / total) * 100}%` }} />
+        </div>
+      )}
+
+      <div className="portais-portais" aria-label="Portais">
+        {urls.map((u) => {
+          const pctLogados = u.acessos > 0 ? Math.round((u.logados / u.acessos) * 100) : 0;
+          const ativo = filtroUrl === u.id;
+          return (
+            <button
+              key={u.id}
+              type="button"
+              className={`portais-portal${ativo ? ' is-active' : ''}`}
+              aria-pressed={ativo}
+              title={u.operadora || u.nome}
+              onClick={() => setFiltroUrl(ativo ? '' : u.id)}
+            >
+              <span className="portais-portal-id">{u.id}</span>
+              <span className="portais-portal-nome">{u.nome}</span>
+              <span className="portais-portal-num">
+                {u.logados}/{u.acessos}
+              </span>
+              <span className="portais-portal-bar" aria-hidden="true">
+                <i style={{ width: `${pctLogados}%` }} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="portais-filtros">
+        <label className="portais-busca">
+          <span>Buscar</span>
           <input
             type="search"
             value={busca}
-            placeholder="Cliente, usuário ou código da empresa"
+            placeholder="Cliente, usuário, código ou portal"
             onChange={(e) => setBusca(e.target.value)}
           />
         </label>
         <label>
-          Portal
-          <select value={filtroUrl} onChange={(e) => setFiltroUrl(e.target.value)}>
-            <option value="">Todos os portais</option>
-            {urls.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.id} · {u.nome} ({u.acessos})
-              </option>
-            ))}
-            <option value="sem_url">Sem portal cadastrado</option>
-          </select>
-        </label>
-        <label>
-          Situação do login
+          <span>Situação do login</span>
           <select value={filtroSituacao} onChange={(e) => setFiltroSituacao(e.target.value)}>
             <option value="">Todas</option>
+            <option value="pendencia">Com pendência</option>
             {SITUACOES.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
@@ -178,6 +248,11 @@ export function PortaisPage() {
             ))}
           </select>
         </label>
+        {temFiltro && (
+          <button type="button" className="portais-limpar" onClick={limparFiltros}>
+            Limpar filtros
+          </button>
+        )}
       </div>
 
       {erro && (
@@ -193,17 +268,30 @@ export function PortaisPage() {
 
       {editando && rascunho && (
         <form
-          className="adm-card portais-edicao"
+          className="portais-edicao"
           onSubmit={(e) => {
             e.preventDefault();
             void salvar();
           }}
         >
-          <h2>Editar acesso</h2>
-          <p className="adm-muted">
+          <div className="portais-edicao-head">
+            <h2>Editar acesso</h2>
+            <button
+              type="button"
+              className="portais-fechar"
+              disabled={ocupado}
+              onClick={() => {
+                setEditando(null);
+                setRascunho(null);
+              }}
+            >
+              Fechar
+            </button>
+          </div>
+          <p className="portais-muted">
             {editando.origemAba ? `${editando.origemAba} · linha ${editando.origemLinha}` : 'Cadastro manual'}
           </p>
-          <div className="adm-fields">
+          <div className="portais-campos">
             <label>
               Cliente
               <input
@@ -244,7 +332,7 @@ export function PortaisPage() {
                 onChange={(e) => setRascunho({ ...rascunho, senha: e.target.value })}
               />
             </label>
-            <label className="adm-check">
+            <label className="portais-check">
               <input
                 type="checkbox"
                 checked={rascunho.ativo}
@@ -254,7 +342,7 @@ export function PortaisPage() {
             </label>
           </div>
           <div className="portais-acoes">
-            <button type="submit" className="adm-primary" disabled={ocupado}>
+            <button type="submit" className="portais-primario" disabled={ocupado}>
               Salvar acesso
             </button>
             <button
@@ -272,22 +360,25 @@ export function PortaisPage() {
       )}
 
       {historico && (
-        <div className="adm-card portais-historico">
-          <div className="adm-between">
+        <div className="portais-historico">
+          <div className="portais-edicao-head">
             <h2>Histórico · {historico.acesso.cliente || historico.acesso.usuario}</h2>
-            <button type="button" onClick={() => setHistorico(null)}>
+            <button type="button" className="portais-fechar" onClick={() => setHistorico(null)}>
               Fechar
             </button>
           </div>
           {historico.itens.length === 0 ? (
-            <p className="adm-muted">Sem registros.</p>
+            <p className="portais-muted">Sem registros.</p>
           ) : (
             <ul>
               {historico.itens.map((h, i) => (
                 <li key={i}>
-                  <strong>{h.acao}</strong> · {dataCurta(h.em)} · {h.origem}
-                  {h.campos.length > 0 && <> · {h.campos.join(', ')}</>}
-                  {h.detalhe && <> · {h.detalhe}</>}
+                  <strong>{h.acao}</strong>
+                  <span>
+                    {dataCurta(h.em)} · {h.origem}
+                    {h.campos.length > 0 && ` · ${h.campos.join(', ')}`}
+                    {h.detalhe && ` · ${h.detalhe}`}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -295,17 +386,18 @@ export function PortaisPage() {
         </div>
       )}
 
-      {acessos === null ? (
-        <p className="adm-muted" role="status">
+      {todos === null ? (
+        <p className="portais-muted" role="status">
           Carregando acessos…
         </p>
-      ) : acessos.length === 0 ? (
-        <p className="adm-empty">Nenhum acesso encontrado com esses filtros.</p>
+      ) : lista.length === 0 ? (
+        <p className="portais-vazio">Nenhum acesso encontrado com esses filtros.</p>
       ) : (
         <div className="portais-tabela">
           <table>
-            <caption className="adm-muted">
-              {acessos.length} de {total} acessos exibidos
+            <caption className="portais-caption">
+              {lista.length} de {total} acessos
+              {temFiltro ? ' (filtro ativo)' : ''}
             </caption>
             <thead>
               <tr>
@@ -314,27 +406,33 @@ export function PortaisPage() {
                 <th scope="col">Usuário / código</th>
                 <th scope="col">Senha</th>
                 <th scope="col">Login</th>
-                <th scope="col">Testado em</th>
+                <th scope="col">Testado</th>
                 <th scope="col">Ações</th>
               </tr>
             </thead>
             <tbody>
-              {acessos.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    {item.cliente || <span className="adm-muted">—</span>}
-                    {!item.ativo && <span className="adm-tag">inativo</span>}
+              {lista.map((item) => (
+                <tr key={item.id} className={item.ativo ? undefined : 'is-inativo'}>
+                  <td className="portais-col-cliente">
+                    <span>{item.cliente || '—'}</span>
+                    {!item.ativo && <em className="portais-tag">inativo</em>}
                   </td>
                   <td>
-                    {item.urlId ?? '—'}
-                    <div className="adm-muted portais-url">{item.url}</div>
+                    {item.urlId ? (
+                      <span className="portais-portal-ref" title={item.url}>
+                        <b>{item.urlId}</b> {urlNome.get(item.urlId) ?? ''}
+                      </span>
+                    ) : (
+                      <span className="portais-muted">sem portal</span>
+                    )}
+                    <div className="portais-url">{item.url}</div>
                   </td>
                   <td>
-                    {item.usuario || '—'}
-                    {item.codigoEmpresa && <div className="adm-muted">cód. {item.codigoEmpresa}</div>}
+                    <span>{item.usuario || '—'}</span>
+                    {item.codigoEmpresa && <div className="portais-url">cód. {item.codigoEmpresa}</div>}
                   </td>
-                  <td>
-                    {verSenha === item.id ? item.senha : '••••••'}
+                  <td className="portais-col-senha">
+                    <code>{verSenha === item.id ? item.senha : '••••••'}</code>
                     <button
                       type="button"
                       className="portais-link"
@@ -343,15 +441,17 @@ export function PortaisPage() {
                       {verSenha === item.id ? 'ocultar' : 'ver'}
                     </button>
                   </td>
-                  <td>
+                  <td className="portais-col-login">
                     <span className={`portais-badge portais-${item.situacaoLogin}`}>
                       {rotuloSituacao(item.situacaoLogin)}
                     </span>
-                    {item.detalheLogin && <div className="adm-muted">{item.detalheLogin}</div>}
-                    {item.testePedidoEm && <div className="adm-muted">teste pedido {dataCurta(item.testePedidoEm)}</div>}
+                    {item.detalheLogin && <div className="portais-detalhe">{item.detalheLogin}</div>}
+                    {item.testePedidoEm && (
+                      <div className="portais-url">teste pedido {dataCurta(item.testePedidoEm)}</div>
+                    )}
                   </td>
-                  <td>{dataCurta(item.testadoEm)}</td>
-                  <td className="portais-acoes-linha">
+                  <td className="portais-col-data">{dataCurta(item.testadoEm)}</td>
+                  <td className="portais-col-acoes">
                     <button
                       type="button"
                       disabled={ocupado}
