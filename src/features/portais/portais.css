@@ -28,7 +28,7 @@
 .portais-filtros label { display: grid; gap: 0.2rem; font-size: 0.76rem; color: #334a63; font-weight: 600; }
 .portais-filtros input, .portais-filtros select { min-height: 34px; font-size: 0.84rem; }
 .portais-busca { flex: 1 1 260px; }
-.portais-limpar { border: 1px solid #c5d3e0; background: #fff; border-radius: 0.35rem; padding: 0.3rem 0.6rem; font-size: 0.78rem; color: #26486f; cursor: pointer; }
+.portais .portais-limpar { border: 1px solid #c5d3e0; background: #fff; border-radius: 0.35rem; padding: 0.3rem 0.6rem; min-height: 34px; font-size: 0.78rem; color: #26486f; cursor: pointer; }
 .portais-limpar:hover { background: #f1f6fb; }
 .portais-tabela { overflow: auto; background: #fff; border: 1px solid #dbe3df; border-radius: 0.55rem; }
 .portais-tabela table { width: 100%; border-collapse: collapse; font-size: 0.82rem; table-layout: fixed; }
@@ -48,7 +48,7 @@
 .portais-tabela tr.is-inativo td { opacity: 0.65; }
 .portais-col-cliente { min-width: 170px; max-width: 260px; font-weight: 600; color: #12294a; }
 .portais-col-senha code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.76rem; background: #f1f4f7; padding: 0.05rem 0.3rem; border-radius: 0.25rem; }
-.portais-link { border: 0; background: none; padding: 0; margin-left: 0.3rem; color: #1d4f91; font-size: 0.74rem; text-decoration: underline; cursor: pointer; }
+.portais .portais-link { border: 0; background: none; padding: 0; min-height: 0; margin-left: 0.3rem; color: #1d4f91; font-size: 0.72rem; text-decoration: underline; cursor: pointer; }
 .portais-badge { display: inline-flex; align-items: center; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; background: #eef1f4; color: #40526b; white-space: nowrap; }
 .portais-badge.portais-logado { background: #e6f2e4; color: #22551f; }
 .portais-badge.portais-recusado { background: #fbe9e7; color: #8c1d18; }
@@ -62,14 +62,14 @@
 .portais-portal-ref b { color: #022259; }
 .portais-col-data { white-space: nowrap; font-size: 0.76rem; color: #55677a; }
 .portais-col-acoes { white-space: normal; }
-.portais-col-acoes button { padding: 0.15rem 0.35rem; min-height: 22px; font-size: 0.68rem; border-radius: 0.3rem; margin: 0 0.15rem 0.15rem 0; }
+.portais .portais-col-acoes button { padding: 0.15rem 0.4rem; min-height: 24px; font-size: 0.7rem; border-radius: 0.3rem; margin: 0 0.15rem 0.15rem 0; }
 .portais-tag { font-style: normal; margin-left: 0.3rem; padding: 0.05rem 0.3rem; border-radius: 0.25rem; background: #eef1f4; color: #5b6b7d; font-size: 0.68rem; }
 .portais-muted { margin: 0; color: #5b6b7d; font-size: 0.82rem; }
 .portais-vazio { margin: 0; padding: 1rem; text-align: center; color: #5b6b7d; font-size: 0.85rem; border: 1px dashed #cfd9e2; border-radius: 0.5rem; }
 .portais-edicao, .portais-historico { display: grid; gap: 0.55rem; padding: 0.85rem 0.95rem; background: #fff; border: 1px solid #cfdce8; border-left: 3px solid #022259; border-radius: 0.5rem; }
 .portais-edicao-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .portais-edicao-head h2 { margin: 0; font-size: 0.98rem; }
-.portais-fechar { border: 1px solid #c5d3e0; background: #fff; border-radius: 0.3rem; padding: 0.2rem 0.5rem; font-size: 0.76rem; cursor: pointer; }
+.portais .portais-fechar { border: 1px solid #c5d3e0; background: #fff; border-radius: 0.3rem; padding: 0.2rem 0.5rem; min-height: 26px; font-size: 0.76rem; cursor: pointer; }
 .portais-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.5rem 0.7rem; }
 .portais-campos label { display: grid; gap: 0.2rem; font-size: 0.78rem; }
 .portais-check { display: flex !important; align-items: center; gap: 0.4rem; }

@@ -466,8 +466,13 @@ export function PortaisPage() {
                     <button type="button" disabled={ocupado} onClick={() => void abrirHistorico(item)}>
                       Histórico
                     </button>
-                    <button type="button" disabled={ocupado} onClick={() => void pedirTeste(item)}>
-                      Pedir teste
+                    <button
+                      type="button"
+                      title="Pedir teste de login deste acesso"
+                      disabled={ocupado}
+                      onClick={() => void pedirTeste(item)}
+                    >
+                      Testar
                     </button>
                   </td>
                 </tr>
