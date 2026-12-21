@@ -31,16 +31,7 @@ dist-ssr
 .last-run.json
 .dyad/
 
-# AI Project Kit
+# Configuração de ambiente local
 .env
 .env.*
 !.env.example
-.worktrees/
-supabase/.temp/
-supabase/.branches/
-__pycache__/
-.vercel/
-.netlify/
-
-# Armazenamento local da Central
-/secrets/
