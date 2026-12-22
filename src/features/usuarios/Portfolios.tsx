@@ -1,6 +1,5 @@
 import { useId, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
-import { toast } from 'sonner';
 import { adminCall } from './api';
 import type { Catalog, Detail } from './model';
 import { ErrorNotice } from './shared';
@@ -11,6 +10,9 @@ import {
   KpiCard,
   PageHeader,
   StatusBadge,
+  avisarErro,
+  avisarFeito,
+  avisarInfo,
   useCompactViewport,
   type DataTableColumn,
 } from '@/components/tua';
@@ -126,7 +128,7 @@ export function Portfolios({
     try {
       const { items } = await adminCall<{ items: Portfolio[] }>('portfolio.export');
       if (!items.length) {
-        toast.info('Nenhuma carteira disponível para exportação.');
+        avisarInfo('Nenhuma carteira disponível para exportação.');
         return;
       }
       const csvCell = (value: string) =>
@@ -140,9 +142,9 @@ export function Portfolios({
       a.download = 'carteiras-tua.csv';
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast.success('Exportação gerada com ' + items.length + ' carteira(s).');
+      avisarFeito('Exportação gerada.', `${items.length} carteira(s).`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Falha na exportação.');
+      avisarErro('Não foi possível exportar.', err);
     } finally {
       setExporting(false);
     }
@@ -394,7 +396,7 @@ export function Portfolios({
             void run('scope.create', { name: name.trim() }, () => {
               setName('');
               setCreating(false);
-              toast.success('Carteira criada. As permissões podem ser atribuídas na ficha do usuário.');
+              avisarFeito('Carteira criada.', 'As permissões podem ser atribuídas na ficha do usuário.');
               query.refresh();
               refreshCatalog();
             });
@@ -459,7 +461,7 @@ export function Portfolios({
             onCancel={() => setEditing('')}
             onSaved={() => {
               setEditing('');
-              toast.success('Observações salvas.');
+              avisarFeito('Observações salvas.');
               query.refresh();
             }}
           />
@@ -487,7 +489,7 @@ export function Portfolios({
               onCancel={() => setEditing('')}
               onSaved={() => {
                 setEditing('');
-                toast.success('Observações substituídas.');
+                avisarFeito('Observações substituídas.');
                 query.refresh();
               }}
             />

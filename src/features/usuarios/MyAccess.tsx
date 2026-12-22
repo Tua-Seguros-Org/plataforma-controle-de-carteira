@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { displayDate, type Catalog, type Detail } from './model';
 import { EffectiveAccess } from './People';
 import { ErrorNotice } from './shared';
 import { useCommand } from './operations';
-import { ConfirmDialog } from '@/components/tua';
+import { ConfirmDialog, avisarFeito } from '@/components/tua';
 import { Button } from '@/components/ui/button';
 
 export function MyAccess({ me, catalog, refresh }: { me: Detail; catalog: Catalog; refresh: () => void }) {
@@ -74,7 +73,7 @@ export function MyAccess({ me, catalog, refresh }: { me: Detail; catalog: Catalo
               if (!confirm) return;
               void run('transfer.' + confirm, { id: proposal.id }, () => {
                 setConfirm('');
-                toast.success('Decisão registrada.');
+                avisarFeito('Decisão registrada.');
                 refresh();
               });
             }}

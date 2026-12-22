@@ -15,6 +15,8 @@ import {
   KpiCard,
   PageHeader,
   StatusBadge,
+  avisarErro,
+  avisarFeito,
   useCompactViewport,
   useUrlParams,
   useUrlSort,
@@ -140,6 +142,8 @@ export function D10Page() {
         if (r.execucao.status === 'concluida' || r.execucao.status === 'erro') {
           setAcompanhando(null);
           setOcupado(false);
+          if (r.execucao.status === 'concluida') avisarFeito('D-10 concluído.', 'Os contratos abaixo já estão atualizados.');
+          else avisarErro('O D-10 terminou com erro.', r.execucao.erro);
           await carregarDados();
         }
       } catch {
@@ -186,6 +190,7 @@ export function D10Page() {
         logs: [],
       });
       setAcompanhando(r.execucaoId);
+      avisarFeito('D-10 iniciado.', 'Os logs aparecem abaixo em tempo real.');
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível iniciar o D-10.');
       setOcupado(false);

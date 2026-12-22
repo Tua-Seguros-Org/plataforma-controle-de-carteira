@@ -1,6 +1,5 @@
 import { useId, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
-import { toast } from 'sonner';
 import { adminCall } from './api';
 import { actionNames, scopeName, type Action, type Catalog, type Profile } from './model';
 import { Checklist, ErrorNotice } from './shared';
@@ -9,6 +8,7 @@ import {
   DataTable,
   Field,
   StatusBadge,
+  avisarFeito,
   useCompactViewport,
   type DataTableColumn,
 } from '@/components/tua';
@@ -320,7 +320,7 @@ export function Profiles({ catalog, refresh }: { catalog: Catalog; refresh: () =
           onClose={() => setEditing('')}
           onSaved={() => {
             setEditing('');
-            toast.success('Perfil salvo.');
+            avisarFeito('Perfil salvo.');
             refresh();
           }}
         />

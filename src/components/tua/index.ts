@@ -28,6 +28,7 @@ export { ErrorState } from './ErrorState';
 export { Field } from './Field';
 export type { FieldProps } from './Field';
 export { KpiCard } from './KpiCard';
+export { avisarErro, avisarFeito, avisarInfo } from './notify';
 export { PageHeader } from './PageHeader';
 export { PageSkeleton } from './PageSkeleton';
 export { StatusBadge } from './StatusBadge';

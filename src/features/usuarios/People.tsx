@@ -1,6 +1,5 @@
 import { useId, useState } from 'react';
 import { ArrowLeft, MoreVertical } from 'lucide-react';
-import { toast } from 'sonner';
 import {
   actionNames,
   delegableCatalog,
@@ -22,6 +21,7 @@ import {
   ConfirmDialog,
   DataTable,
   Field,
+  avisarFeito,
   useCompactViewport,
   type DataTableColumn,
 } from '@/components/tua';
@@ -306,7 +306,7 @@ function PersonDetail({
   const updated = () => {
     setPanel('');
     setTarget(undefined);
-    toast.success('Alteração registrada.');
+    avisarFeito('Alteração registrada.');
     query.refresh();
     refreshMe();
   };

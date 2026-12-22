@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { portaisCall } from '@/features/portais/api';
 import {
   DataTable,
@@ -7,6 +6,7 @@ import {
   Field,
   PageHeader,
   StatusBadge,
+  avisarFeito,
   useCompactViewport,
   type DataTableColumn,
 } from '@/components/tua';
@@ -62,7 +62,7 @@ export function PessoasPage() {
     setEnviando(true);
     try {
       await portaisCall<{ id: string; email: string }>('pessoas.criar', { email: email.trim(), senha });
-      toast.success(`${email.trim()} adicionado como Admin. Já pode entrar com essa senha.`);
+      avisarFeito('Pessoa adicionada.', `${email.trim()} já pode entrar com a senha definida.`);
       setEmail('');
       setSenha('');
       await carregar();

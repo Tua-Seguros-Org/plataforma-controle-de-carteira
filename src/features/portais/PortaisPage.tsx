@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
-import { toast } from 'sonner';
 import { portaisCall, SITUACOES, type Acesso, type HistoricoItem, type PortalUrl } from './api';
 import {
   DataTable,
@@ -9,6 +8,7 @@ import {
   KpiCard,
   PageHeader,
   StatusBadge,
+  avisarFeito,
   useCompactViewport,
   useUrlParams,
   useUrlSort,
@@ -163,8 +163,9 @@ export function PortaisPage() {
     setErro('');
     try {
       const r = await portaisCall<{ enviados: number }>('acessos.enviar_galt', {});
-      toast.success(
-        `${r.enviados} acesso(s) pendente(s) enviados para o Galt resolver. O resultado volta no status de cada acesso e nos Logs.`,
+      avisarFeito(
+        `${r.enviados} ${r.enviados === 1 ? 'pendência enviada' : 'pendências enviadas'} para o Galt.`,
+        'O resultado volta no status de cada acesso e nos Logs.',
       );
       await carregar();
     } catch (e) {
@@ -179,7 +180,7 @@ export function PortaisPage() {
     setErro('');
     try {
       await portaisCall('acessos.testar', { id: item.id });
-      toast.success(`Teste pedido para ${item.cliente || item.usuario || 'o acesso'}.`);
+      avisarFeito(`Teste solicitado para ${item.cliente || item.usuario || 'o acesso'}.`);
       await carregar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível pedir o teste.');
@@ -195,7 +196,7 @@ export function PortaisPage() {
     try {
       await portaisCall('acessos.salvar', { id: editando.id, versao: editando.versao, ...rascunho });
       fecharEdicao();
-      toast.success('Acesso salvo. Se a senha ou o usuário mudou, o próximo login valida a credencial.');
+      avisarFeito('Acesso salvo.', 'Se a senha ou o usuário mudou, o próximo login valida a credencial.');
       await carregar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível salvar.');

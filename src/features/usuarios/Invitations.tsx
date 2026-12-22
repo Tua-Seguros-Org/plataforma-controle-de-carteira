@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { MoreVertical } from 'lucide-react';
-import { toast } from 'sonner';
 import { type Catalog, type Grant, displayDate, states } from './model';
 import { AccessSummary, EstadoBadge, ErrorNotice, GrantsEditor, Pager, QueryView } from './shared';
 import { useCommand, useQuery } from './operations';
@@ -8,6 +7,7 @@ import {
   ConfirmDialog,
   DataTable,
   Field,
+  avisarFeito,
   useCompactViewport,
   type DataTableColumn,
 } from '@/components/tua';
@@ -389,7 +389,7 @@ export function Invitations({
           onClose={() => setAdding(false)}
           onSaved={() => {
             setAdding(false);
-            toast.success('Convite registrado. Acompanhe a situação de envio abaixo.');
+            avisarFeito('Convite registrado.', 'Acompanhe a situação de envio abaixo.');
             setSearch('');
             setStatus('');
             setCursor('');
