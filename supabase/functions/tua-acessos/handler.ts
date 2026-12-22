@@ -26,11 +26,11 @@ async function pessoas(op: string, args: Record<string, unknown>, cfg: { authori
   if (op === 'pessoas.listar') {
     const [ur, mr] = await Promise.all([
       send(project + '/auth/v1/admin/users?per_page=200', { headers: svc, redirect: 'error', signal: AbortSignal.timeout(8000) }),
-      send(project + '/rest/v1/tua_memberships?select=user_id,management_role,status,created_at', { headers: svc, redirect: 'error', signal: AbortSignal.timeout(8000) }),
+      send(project + '/rest/v1/tua_memberships?select=user_id,management_role,status,updated_at', { headers: svc, redirect: 'error', signal: AbortSignal.timeout(8000) }),
     ])
     if (!ur.ok || !mr.ok) throw failure(503, 'unavailable')
     const users: Array<{ id: string; email?: string; last_sign_in_at?: string | null; created_at?: string }> = (await ur.json())?.users ?? []
-    const mems: Array<{ user_id: string; management_role: string; status: string; created_at?: string }> = await mr.json()
+    const mems: Array<{ user_id: string; management_role: string; status: string; updated_at?: string }> = await mr.json()
     const byId = new Map(mems.map((m) => [m.user_id, m]))
     return users
       .filter((u) => byId.has(u.id))
