@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { ErrorState, PageSkeleton } from '@/components/tua';
 import type { useQuery } from './operations';
 import { actionNames, grantName, scopeName, summarize, type Catalog, type Grant } from './model';
 
@@ -10,20 +11,8 @@ export function QueryView<T>({
   children: (data: T) => ReactNode;
 }) {
   if (query.error)
-    return (
-      <div className="adm-notice" role="alert">
-        {query.error}{' '}
-        <button type="button" onClick={query.refresh}>
-          Tentar novamente
-        </button>
-      </div>
-    );
-  if (!query.data)
-    return (
-      <p className="adm-muted" role="status">
-        Carregando…
-      </p>
-    );
+    return <ErrorState error={query.error} onRetry={query.refresh} />;
+  if (!query.data) return <PageSkeleton />;
   return <>{children(query.data)}</>;
 }
 

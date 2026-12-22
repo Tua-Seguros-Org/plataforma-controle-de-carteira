@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { PageSkeleton } from '@/components/tua';
 import { signOut, useAuth } from '@/features/auth';
 import { PendingInvites } from '@/features/auth/PendingInvites';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -46,7 +47,13 @@ function VerifiedEntry({ userId, children }: { userId: string; children: (role: 
   }, []);
 
   if (state === 'owner' || state === 'admin' || state === 'member') return <>{children(state)}</>;
-  if (state === 'checking') return <main className="access-main" role="status">Verificando seu acesso…</main>;
+  if (state === 'checking') return (
+    <main className="grid min-h-dvh place-items-center bg-background px-6 py-10">
+      <div className="w-full max-w-[560px]">
+        <PageSkeleton label="Verificando seu acesso…" />
+      </div>
+    </main>
+  );
   return <main className="access-main"><section className="access-content">
     <h1>{state === 'denied' ? 'Acesso não liberado' : 'Não foi possível verificar seu acesso'}</h1>
     <p>{state === 'denied' ? 'Sua conta não tem um vínculo ativo com a TUA.' : 'Tente novamente em instantes.'}</p>
