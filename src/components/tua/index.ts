@@ -1,5 +1,6 @@
 /**
  * Kit executivo Tua — componentes padronizados sobre os primitivos de src/components/ui.
+ * Regras de uso, paleta e checklist de tela nova: docs/ESTILO.md.
  *
  * Exemplo de uso:
  *
