@@ -24,7 +24,6 @@ export function SettingsHome({ directory }: { directory?: boolean }) {
       <Link
         className="flex max-w-[45rem] items-center gap-4 rounded-lg border border-border bg-card p-4 shadow-[0_1px_2px_rgba(21,24,28,0.04)] transition-colors hover:border-foreground/25 hover:bg-muted/40"
         to={accessUrl()}
-        aria-label="Acessos"
       >
         <span
           aria-hidden="true"
@@ -34,7 +33,7 @@ export function SettingsHome({ directory }: { directory?: boolean }) {
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="text-base font-semibold text-foreground">Acessos</span>
-          <span className="text-sm leading-snug text-muted-foreground">
+          <span aria-hidden="true" className="text-sm leading-snug text-muted-foreground">
             {directory
               ? 'Consulte a equipe e as permissões de acesso à plataforma.'
               : 'Consulte seu vínculo e suas permissões na plataforma.'}

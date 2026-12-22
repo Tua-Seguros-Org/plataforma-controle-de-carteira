@@ -99,6 +99,13 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* Foco visível padrão: anel verde (--ring). Componentes que já têm o seu próprio
+     anel (focus-visible:ring-*) continuam valendo. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
 }
 
 /* Acessibilidade: respeita quem pediu menos movimento no sistema. */

@@ -345,7 +345,7 @@ export function D10Page() {
     },
     {
       id: 'acoes',
-      header: '',
+      header: <span className="sr-only">Ações</span>,
       kind: 'actions',
       cell: (e) => (
         <Button
@@ -390,7 +390,7 @@ export function D10Page() {
     },
     {
       id: 'acoes',
-      header: '',
+      header: <span className="sr-only">Ações</span>,
       kind: 'actions',
       width: 72,
       cell: (e) => (

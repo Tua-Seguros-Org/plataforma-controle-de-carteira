@@ -9,8 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 type Props = {
   open: boolean;
@@ -52,14 +51,14 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
-            <button type="button" className={cn(buttonVariants({ variant: 'outline' }), 'mt-0')} disabled={loading}>
+            <Button type="button" variant="outline" className="mt-0" disabled={loading}>
               {cancelLabel}
-            </button>
+            </Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <button
+            <Button
               type="button"
-              className={cn(buttonVariants({ variant: tone === 'destructive' ? 'destructive' : 'default' }))}
+              variant={tone === 'destructive' ? 'destructive' : 'default'}
               disabled={loading}
               onClick={(event) => {
                 event.preventDefault();
@@ -67,7 +66,7 @@ export function ConfirmDialog({
               }}
             >
               {loading ? 'Aguarde…' : confirmLabel}
-            </button>
+            </Button>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -24,7 +24,7 @@ export function PlatformNav({ active, collapsed = false, onNavigate }: Props) {
                 aria-current={isActive ? 'page' : undefined}
                 title={collapsed ? section.label : undefined}
                 className={cn(
-                  'flex min-h-[40px] items-center gap-3 rounded-md px-3 text-[13px] font-medium transition-colors',
+                  'flex min-h-[40px] items-center gap-3 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#61ce70]',
                   isActive
                     ? 'bg-[#2b3037] text-white shadow-[inset_3px_0_0_#61ce70]'
                     : 'text-[#c6ced5] hover:bg-white/[0.06] hover:text-white',

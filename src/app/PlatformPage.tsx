@@ -116,7 +116,11 @@ export function PlatformPage({ role }: { role: EntryRole }) {
           collapsed ? 'flex-col justify-center px-2' : 'justify-between',
         )}
       >
-        <Link to="?secao=carteiras" className="flex min-w-0 items-center" aria-label="Tua Seguros — ir para Carteiras">
+        <Link
+          to="?secao=carteiras"
+          className="flex min-w-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#61ce70]"
+          aria-label="Tua Seguros — ir para Carteiras"
+        >
           <img src="/tua-logo.png" alt="Tua Seguros" className={cn('w-auto', collapsed ? 'h-4' : 'h-[26px]')} />
         </Link>
         <button
@@ -125,7 +129,7 @@ export function PlatformPage({ role }: { role: EntryRole }) {
           aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
           aria-expanded={!collapsed}
           title={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#b9c2ca] transition-colors hover:bg-white/10 hover:text-white"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#b9c2ca] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#61ce70]"
         >
           {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
         </button>
@@ -180,8 +184,8 @@ export function PlatformPage({ role }: { role: EntryRole }) {
                 variant="ghost"
                 size="sm"
                 className="h-8 gap-2 px-1.5 text-xs font-normal text-muted-foreground hover:text-foreground"
-                aria-label={`Menu do usuário ${email}`}
               >
+                <span className="sr-only">Menu do usuário</span>
                 <span
                   aria-hidden="true"
                   className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground"

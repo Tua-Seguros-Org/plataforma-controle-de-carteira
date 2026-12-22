@@ -377,7 +377,7 @@ export function PortaisPage() {
     },
     {
       id: 'acoes',
-      header: '',
+      header: <span className="sr-only">Ações</span>,
       kind: 'actions',
       width: 56,
       cell: (a) => (

@@ -441,7 +441,7 @@ export function DataTable<T>({
                     type="button"
                     onClick={() => table.setGlobalFilter('')}
                     aria-label="Limpar busca"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -470,7 +470,7 @@ export function DataTable<T>({
                   aria-pressed={density === 'comfortable'}
                   title="Densidade confortável"
                   className={cn(
-                    'flex h-8 items-center gap-1 px-2 text-xs font-medium text-muted-foreground',
+                    'flex h-8 items-center gap-1 px-2 text-xs font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     density === 'comfortable' && 'bg-muted text-foreground',
                   )}
                 >
@@ -483,7 +483,7 @@ export function DataTable<T>({
                   aria-pressed={density === 'compact'}
                   title="Densidade compacta"
                   className={cn(
-                    'flex h-8 items-center gap-1 px-2 text-xs font-medium text-muted-foreground',
+                    'flex h-8 items-center gap-1 px-2 text-xs font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     density === 'compact' && 'bg-muted text-foreground',
                   )}
                 >
@@ -588,7 +588,7 @@ export function DataTable<T>({
                             type="button"
                             onClick={header.column.getToggleSortingHandler()}
                             className={cn(
-                              'inline-flex items-center gap-1 rounded text-inherit hover:text-foreground',
+                              'inline-flex items-center gap-1 rounded text-inherit hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                               alinhamentoHeader === 'right' && 'flex-row-reverse',
                             )}
                           >
@@ -640,7 +640,7 @@ export function DataTable<T>({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <span>
             {resumo}
-            {footerNote ? <span className="ml-2 text-muted-foreground/80">{footerNote}</span> : null}
+            {footerNote ? <span className="ml-2">{footerNote}</span> : null}
           </span>
           {!semPaginacao && totalPaginas > 1 && (
             <div className="flex items-center gap-1.5">

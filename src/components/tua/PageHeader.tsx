@@ -16,7 +16,7 @@ export function PageHeader({ kicker, title, titleId, description, actions, bread
     <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div className="grid min-w-0 gap-1">
         {breadcrumb && (
-          <nav aria-label="Trilha de navegação" className="text-xs text-muted-foreground">
+          <nav aria-label={`Trilha de navegação: ${title}`} className="text-xs text-muted-foreground">
             {breadcrumb}
           </nav>
         )}
