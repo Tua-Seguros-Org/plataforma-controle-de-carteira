@@ -1,0 +1,34 @@
+/**
+ * Kit executivo Tua — componentes padronizados sobre os primitivos de src/components/ui.
+ *
+ * Exemplo de uso:
+ *
+ * ```tsx
+ * import { ConfirmDialog, DataTable, Field, KpiCard, PageHeader, StatusBadge, type DataTableColumn } from '@/components/tua';
+ *
+ * const colunas: DataTableColumn<Acesso>[] = [
+ *   { id: 'cliente', header: 'Cliente', kind: 'text', value: (a) => a.cliente, cell: (a) => a.cliente },
+ *   { id: 'portal', header: 'Portal', kind: 'text', value: (a) => a.portal, cell: (a) => a.portal },
+ *   { id: 'situacao', header: 'Situação', kind: 'badge', cell: (a) => <StatusBadge tone="ok" dot>Login confirmado</StatusBadge> },
+ *   { id: 'acoes', header: '', kind: 'actions', cell: (a) => <Button size="sm" variant="ghost">Abrir</Button> },
+ * ];
+ *
+ * <PageHeader kicker="Operação D-10" title="Acessos aos portais" description="…" actions={<Button>Novo</Button>} />
+ * <KpiCard label="Total de acessos" value={12} hint="8 portais" tone="ok" />
+ * <Field label="E-mail" hint="pessoa@tuaseguros.com.br" error={erro}><Input /></Field>
+ * <DataTable data={acessos} columns={colunas} searchable exportCsv pageSize={25} />
+ * <ConfirmDialog open={aberto} onOpenChange={setAberto} title="Remover acesso?" onConfirm={remover} tone="destructive" />
+ * ```
+ */
+export { ConfirmDialog } from './ConfirmDialog';
+export { DataTable } from './DataTable';
+export type { DataTableColumn, DataTableColumnKind, DataTableProps } from './DataTable';
+export { EmptyState } from './EmptyState';
+export { ErrorState } from './ErrorState';
+export { Field } from './Field';
+export type { FieldProps } from './Field';
+export { KpiCard } from './KpiCard';
+export { PageHeader } from './PageHeader';
+export { PageSkeleton } from './PageSkeleton';
+export { StatusBadge } from './StatusBadge';
+export type { StatusTone } from './StatusBadge';

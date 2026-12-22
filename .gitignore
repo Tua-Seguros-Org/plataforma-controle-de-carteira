@@ -37,3 +37,6 @@ dist-ssr
 !.env.example
 
 supabase/.temp/
+
+# TypeScript build info
+tsconfig.*.tsbuildinfo

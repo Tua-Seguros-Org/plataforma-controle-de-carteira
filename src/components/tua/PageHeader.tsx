@@ -6,13 +6,20 @@ type Props = {
   titleId?: string;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Trilha opcional acima do título, ex.: Tua Seguros / D-10. */
+  breadcrumb?: ReactNode;
 };
 
-/** Cabeçalho padrão das páginas: etiqueta, título, descrição e ações à direita. */
-export function PageHeader({ kicker, title, titleId, description, actions }: Props) {
+/** Cabeçalho padrão das páginas: trilha opcional, etiqueta, título, descrição e ações à direita. */
+export function PageHeader({ kicker, title, titleId, description, actions, breadcrumb }: Props) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
       <div className="grid min-w-0 gap-1">
+        {breadcrumb && (
+          <nav aria-label="Trilha de navegação" className="text-xs text-muted-foreground">
+            {breadcrumb}
+          </nav>
+        )}
         {kicker && (
           <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#4c7a2f]">{kicker}</p>
         )}
