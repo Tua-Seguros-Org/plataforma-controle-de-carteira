@@ -1,17 +1,12 @@
 import type { PropsWithChildren } from 'react';
-import { Toaster } from '@/components/ui/toaster';
 import { Toaster as Sonner } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const queryClient = new QueryClient();
-
+/** Provedores globais mínimos: os avisos (sonner) e o restante da árvore. */
 export function AppProviders({ children }: PropsWithChildren) {
-  return <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
+  return (
+    <>
       <Sonner />
       {children}
-    </TooltipProvider>
-  </QueryClientProvider>;
+    </>
+  );
 }

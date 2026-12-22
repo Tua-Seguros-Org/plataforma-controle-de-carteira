@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { signOut, useAuth } from '@/features/auth';
@@ -11,22 +11,28 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { PageSkeleton } from '@/components/tua';
 import type { EntryRole } from '@/features/acessos/PlatformEntry';
-import { AccessSettings, SettingsHome } from '@/features/configuracoes/Settings';
-import { PortaisPage } from '@/features/portais/PortaisPage';
-import { D10Page } from '@/features/d10/D10Page';
-import { LogsPage } from '@/features/eventos/LogsPage';
-import { PessoasPage } from '@/features/pessoas/PessoasPage';
 import { accessUrl, isAccessTab } from '@/features/configuracoes/navigation';
-import type { Catalog, Detail } from '@/features/usuarios/model';
-import { useQuery } from '@/features/usuarios/operations';
-import { Portfolios } from '@/features/usuarios/Portfolios';
-import { QueryView } from '@/features/usuarios/shared';
 import { cn } from '@/lib/utils';
 import { PlatformErrorBoundary } from './PlatformErrorBoundary';
 import { PlatformNav } from './PlatformNav';
 import { sectionLabel, type SectionId } from './platformSections';
 import './shell.css';
+
+/* Code-split por seção: o shell abre leve e cada seção entra quando é visitada. */
+const PortaisPage = lazy(() => import('@/features/portais/PortaisPage').then((m) => ({ default: m.PortaisPage })));
+const D10Page = lazy(() => import('@/features/d10/D10Page').then((m) => ({ default: m.D10Page })));
+const LogsPage = lazy(() => import('@/features/eventos/LogsPage').then((m) => ({ default: m.LogsPage })));
+const PessoasPage = lazy(() =>
+  import('@/features/pessoas/PessoasPage').then((m) => ({ default: m.PessoasPage })),
+);
+const SecaoCarteiras = lazy(() =>
+  import('./CarteirasRoute').then((m) => ({ default: m.CarteirasRoute })),
+);
+const SecaoConfiguracoes = lazy(() =>
+  import('./ConfiguracoesRoute').then((m) => ({ default: m.ConfiguracoesRoute })),
+);
 
 const SIDEBAR_KEY = 'tua.plataforma.sidebar-recolhida';
 
@@ -62,9 +68,6 @@ export function PlatformPage({ role }: { role: EntryRole }) {
           : settings
             ? 'configuracoes'
             : 'carteiras';
-  const me = useQuery<Detail>('me');
-  const catalog = useQuery<Catalog>('catalog', {}, Boolean(me.data) && ((settings && accesses) || (!settings && !portais && !d10 && !logs && !pessoas)), String(me.data?.version));
-
   useEffect(() => {
     try {
       window.localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
@@ -87,8 +90,7 @@ export function PlatformPage({ role }: { role: EntryRole }) {
     catch { setLogoutError('Não foi possível encerrar a sessão. Tente novamente.'); }
   }
 
-  const roleAtual = me.data?.role ?? role;
-  const cargo = roleAtual === 'owner' ? 'Admin master' : roleAtual === 'admin' ? 'Admin' : 'Membro';
+  const cargo = role === 'owner' ? 'Admin master' : role === 'admin' ? 'Admin' : 'Membro';
   const email = user?.email ?? '';
   const inicial = email.charAt(0).toUpperCase() || '?';
   const secaoAtual = sectionLabel(activeSection);
@@ -216,12 +218,22 @@ export function PlatformPage({ role }: { role: EntryRole }) {
             </div>
           )}
           <PlatformErrorBoundary resetKey={activeSection}>
-            {portais ? <PortaisPage/> : d10 ? <D10Page/> : logs ? <LogsPage/> : pessoas ? <PessoasPage/> : settings && !accesses ? <SettingsHome directory={me.data?.capabilities.directory}/> :
-              <QueryView query={me}>{person => <QueryView query={catalog}>{records => accesses
-                ? <AccessSettings person={person} catalog={records} refreshMe={me.refresh} refreshCatalog={catalog.refresh} />
-                : <Portfolios me={person} catalog={records} refreshCatalog={catalog.refresh}/>
-              }</QueryView>}</QueryView>
-            }
+            {/* key={activeSection}: ao trocar de seção o bloco anterior desmonta na hora (sem ficar oculto à espera do chunk). */}
+            <Suspense key={activeSection} fallback={<PageSkeleton label="Carregando seção…" />}>
+              {portais ? (
+                <PortaisPage />
+              ) : d10 ? (
+                <D10Page />
+              ) : logs ? (
+                <LogsPage />
+              ) : pessoas ? (
+                <PessoasPage />
+              ) : settings ? (
+                <SecaoConfiguracoes acessos={accesses} />
+              ) : (
+                <SecaoCarteiras />
+              )}
+            </Suspense>
           </PlatformErrorBoundary>
         </div>
       </main>

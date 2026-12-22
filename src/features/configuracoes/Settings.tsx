@@ -1,16 +1,20 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { ArrowRight, ChevronRight, ShieldCheck } from 'lucide-react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { PageHeader } from '@/components/tua';
+import { PageHeader, PageSkeleton } from '@/components/tua';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SupabaseStatus } from '@/components/SupabaseStatus';
-import { Audit } from '@/features/usuarios/Audit';
-import { Invitations } from '@/features/usuarios/Invitations';
-import { MyAccess } from '@/features/usuarios/MyAccess';
-import { People } from '@/features/usuarios/People';
-import { Profiles } from '@/features/usuarios/Profiles';
 import { delegableCatalog, type Catalog, type Detail } from '@/features/usuarios/model';
 import { accessUrl, isAccessTab, type AccessTab } from './navigation';
+
+/* Cada aba de Acessos entra no seu próprio chunk, só quando é aberta. */
+const Audit = lazy(() => import('@/features/usuarios/Audit').then((m) => ({ default: m.Audit })));
+const Invitations = lazy(() =>
+  import('@/features/usuarios/Invitations').then((m) => ({ default: m.Invitations })),
+);
+const MyAccess = lazy(() => import('@/features/usuarios/MyAccess').then((m) => ({ default: m.MyAccess })));
+const People = lazy(() => import('@/features/usuarios/People').then((m) => ({ default: m.People })));
+const Profiles = lazy(() => import('@/features/usuarios/Profiles').then((m) => ({ default: m.Profiles })));
 
 export function SettingsHome({ directory }: { directory?: boolean }) {
   const [aberto, setAberto] = useState(false);
@@ -137,7 +141,11 @@ export function AccessSettings({ person, catalog, refreshMe, refreshCatalog }: P
         </TabsList>
         {available.map((tab) => (
           <TabsContent key={tab.id} value={tab.id} className="mt-4 min-w-0">
-            {tab.id === active.id && panel(tab.id)}
+            {tab.id === active.id && (
+              <Suspense key={tab.id} fallback={<PageSkeleton label="Carregando aba…" />}>
+                {panel(tab.id)}
+              </Suspense>
+            )}
           </TabsContent>
         ))}
       </Tabs>
