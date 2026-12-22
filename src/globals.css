@@ -31,7 +31,7 @@
 
     --border: 214 25% 88%;            /* linha #dbe3df */
     --input: 214 25% 86%;
-    --ring: 218 68% 44%;              /* foco #245cbe */
+    --ring: 136 39% 30%;              /* foco #2f6b3f */
 
     --radius: 0.5rem;
 
@@ -49,7 +49,7 @@
     --sidebar-accent: 214 10% 20%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 214 10% 24%;
-    --sidebar-ring: 218 68% 44%;
+    --sidebar-ring: 136 39% 30%;
   }
 
   .dark {

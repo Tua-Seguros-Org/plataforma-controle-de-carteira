@@ -1,8 +1,16 @@
-import { useState } from 'react';
-import { BriefcaseBusiness, CalendarClock, KeyRound, LogOut, ScrollText, Settings2, UserPlus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { signOut, useAuth } from '@/features/auth';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import type { EntryRole } from '@/features/acessos/PlatformEntry';
 import { AccessSettings, SettingsHome } from '@/features/configuracoes/Settings';
 import { PortaisPage } from '@/features/portais/PortaisPage';
@@ -14,13 +22,30 @@ import type { Catalog, Detail } from '@/features/usuarios/model';
 import { useQuery } from '@/features/usuarios/operations';
 import { Portfolios } from '@/features/usuarios/Portfolios';
 import { QueryView } from '@/features/usuarios/shared';
+import { cn } from '@/lib/utils';
+import { PlatformErrorBoundary } from './PlatformErrorBoundary';
+import { PlatformNav } from './PlatformNav';
+import { sectionLabel, type SectionId } from './platformSections';
 import '@/features/usuarios/admin.css';
 import '@/features/configuracoes/settings.css';
 import '@/features/configuracoes/corporate.css';
+import './shell.css';
+
+const SIDEBAR_KEY = 'tua.plataforma.sidebar-recolhida';
+
+function lerRecolhida() {
+  try {
+    return window.localStorage.getItem(SIDEBAR_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function PlatformPage({ role }: { role: EntryRole }) {
   const { user } = useAuth();
   const [logoutError, setLogoutError] = useState('');
+  const [collapsed, setCollapsed] = useState(lerRecolhida);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [params] = useSearchParams();
   const section = params.get('secao');
   const settings = section === 'configuracoes';
@@ -29,8 +54,27 @@ export function PlatformPage({ role }: { role: EntryRole }) {
   const d10 = section === 'd10';
   const logs = section === 'logs';
   const pessoas = section === 'pessoas';
+  const activeSection: SectionId = portais
+    ? 'portais'
+    : d10
+      ? 'd10'
+      : logs
+        ? 'logs'
+        : pessoas
+          ? 'pessoas'
+          : settings
+            ? 'configuracoes'
+            : 'carteiras';
   const me = useQuery<Detail>('me');
   const catalog = useQuery<Catalog>('catalog', {}, Boolean(me.data) && ((settings && accesses) || (!settings && !portais && !d10 && !logs && !pessoas)), String(me.data?.version));
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+    } catch {
+      /* estado de exibição: se o navegador bloquear o localStorage, segue sem persistir */
+    }
+  }, [collapsed]);
 
   if (isAccessTab(section)) {
     return <Navigate replace to={accessUrl(section, section === 'convites' && params.has('adicionar'))} />;
@@ -42,33 +86,144 @@ export function PlatformPage({ role }: { role: EntryRole }) {
     catch { setLogoutError('Não foi possível encerrar a sessão. Tente novamente.'); }
   }
 
-  return <div className="tua-platform">
-    <aside className="tua-platform-sidebar" aria-label="Plataforma Tua">
-      <div className="tua-platform-brand"><img className="tua-logo" src="/tua-logo.png" alt="Tua Seguros" /></div>
-      <nav className="adm-navigation" aria-label="Seções da plataforma">
-        <Link to="?secao=carteiras" aria-current={!settings && !portais && !d10 && !logs && !pessoas ? 'page' : undefined}><BriefcaseBusiness size={18} aria-hidden="true"/>Carteiras</Link>
-        <Link to="?secao=d10" aria-current={d10 ? 'page' : undefined}><CalendarClock size={18} aria-hidden="true"/>D-10</Link>
-        <Link to="?secao=portais" aria-current={portais ? 'page' : undefined}><KeyRound size={18} aria-hidden="true"/>Acessos aos portais</Link>
-        <Link to="?secao=logs" aria-current={logs ? 'page' : undefined}><ScrollText size={18} aria-hidden="true"/>Logs</Link>
-        <Link to="?secao=pessoas" aria-current={pessoas ? 'page' : undefined}><UserPlus size={18} aria-hidden="true"/>Pessoas</Link>
-        <Link to="?secao=configuracoes" aria-current={settings ? 'page' : undefined}><Settings2 size={18} aria-hidden="true"/>Configurações</Link>
-      </nav>
-      <div className="tua-platform-account">
-        <div className="account-identity">
-          <span>{user.email}</span>
-          <small>{(me.data?.role ?? role) === 'owner' ? 'Admin master' : (me.data?.role ?? role) === 'admin' ? 'Admin' : 'Membro'}</small>
-        </div>
-        <Button className="tua-platform-exit" variant="ghost" onClick={() => void leave()}><LogOut size={16} aria-hidden="true"/> Sair da plataforma</Button>
-        {logoutError && <p role="alert">{logoutError}</p>}
+  const roleAtual = me.data?.role ?? role;
+  const cargo = roleAtual === 'owner' ? 'Admin master' : roleAtual === 'admin' ? 'Admin' : 'Membro';
+  const email = user?.email ?? '';
+  const inicial = email.charAt(0).toUpperCase() || '?';
+  const secaoAtual = sectionLabel(activeSection);
+
+  return <div className="tua-shell flex min-h-dvh bg-background text-foreground">
+    <a
+      href="#tua-conteudo"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow-md"
+    >
+      Pular para o conteúdo
+    </a>
+
+    <aside
+      aria-label="Plataforma Tua"
+      className={cn(
+        'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-white/10 bg-[#14171a] text-white md:flex',
+        collapsed ? 'w-[68px]' : 'w-[240px]',
+      )}
+    >
+      <div
+        className={cn(
+          'flex items-center gap-2 border-b border-white/10 px-3 py-3',
+          collapsed ? 'flex-col justify-center px-2' : 'justify-between',
+        )}
+      >
+        <Link to="?secao=carteiras" className="flex min-w-0 items-center" aria-label="Tua Seguros — ir para Carteiras">
+          <img src="/tua-logo.png" alt="Tua Seguros" className={cn('w-auto', collapsed ? 'h-4' : 'h-[26px]')} />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setCollapsed((valor) => !valor)}
+          aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#b9c2ca] transition-colors hover:bg-white/10 hover:text-white"
+        >
+          {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+        </button>
       </div>
+      <div className="flex-1 overflow-y-auto py-3">
+        <PlatformNav active={activeSection} collapsed={collapsed} />
+      </div>
+      {!collapsed && (
+        <p className="border-t border-white/10 px-4 py-3 text-[11px] text-[#8b959e]">Plataforma Tua · uso interno</p>
+      )}
     </aside>
-    <main className="tua-platform-main adm-main" aria-label="Área principal">
-      {portais ? <PortaisPage/> : d10 ? <D10Page/> : logs ? <LogsPage/> : pessoas ? <PessoasPage/> : settings && !accesses ? <SettingsHome directory={me.data?.capabilities.directory}/> :
-        <QueryView query={me}>{person => <QueryView query={catalog}>{records => accesses
-          ? <AccessSettings person={person} catalog={records} refreshMe={me.refresh} refreshCatalog={catalog.refresh} />
-          : <Portfolios me={person} catalog={records} refreshCatalog={catalog.refresh}/>
-        }</QueryView>}</QueryView>
-      }
-    </main>
+
+    <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+      <SheetContent side="left" className="w-[264px] max-w-[82vw] border-r-0 bg-[#14171a] p-0 text-white">
+        <SheetTitle className="sr-only">Navegação da plataforma</SheetTitle>
+        <SheetDescription className="sr-only">Escolha uma seção da Plataforma Tua.</SheetDescription>
+        <div className="flex h-full flex-col">
+          <div className="flex items-center border-b border-white/10 px-4 py-3">
+            <img src="/tua-logo.png" alt="Tua Seguros" className="h-[26px] w-auto" />
+          </div>
+          <div className="flex-1 overflow-y-auto py-3">
+            <PlatformNav active={activeSection} onNavigate={() => setDrawerOpen(false)} />
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+
+    <div className="flex min-w-0 flex-1 flex-col">
+      <header className="sticky top-0 z-30 flex h-[52px] shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:px-5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 md:hidden"
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Abrir menu de navegação"
+        >
+          <Menu size={18} aria-hidden="true" />
+        </Button>
+        <nav aria-label="Trilha de navegação" className="min-w-0">
+          <ol className="flex items-center gap-1.5 text-[13px]">
+            <li className="hidden text-muted-foreground sm:block">Tua Seguros</li>
+            <li aria-hidden="true" className="hidden text-muted-foreground/60 sm:block">/</li>
+            <li className="truncate font-medium text-foreground" aria-current="page">{secaoAtual}</li>
+          </ol>
+        </nav>
+        <div className="ml-auto flex items-center">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-2 px-1.5 text-xs font-normal text-muted-foreground hover:text-foreground"
+                aria-label={`Menu do usuário ${email}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground"
+                >
+                  {inicial}
+                </span>
+                <span className="hidden max-w-[190px] truncate sm:inline">{email}</span>
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <div className="grid gap-0.5 px-2 py-1.5">
+                <p className="truncate text-sm font-medium text-foreground">{email}</p>
+                <p className="text-xs text-muted-foreground">{cargo}</p>
+              </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="gap-2 text-[#8f2a24] focus:text-[#8f2a24]"
+                onSelect={() => void leave()}
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Sair da plataforma
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+
+      <main id="tua-conteudo" className="adm-main min-w-0" aria-label="Área principal">
+        <div className="tua-page">
+          {logoutError && (
+            <div role="alert" className="mb-4 rounded-md border border-[#f1c9c4] bg-[#fdf3f2] px-3 py-2 text-sm text-[#7c241f]">
+              {logoutError}
+            </div>
+          )}
+          <PlatformErrorBoundary resetKey={activeSection}>
+            {portais ? <PortaisPage/> : d10 ? <D10Page/> : logs ? <LogsPage/> : pessoas ? <PessoasPage/> : settings && !accesses ? <SettingsHome directory={me.data?.capabilities.directory}/> :
+              <QueryView query={me}>{person => <QueryView query={catalog}>{records => accesses
+                ? <AccessSettings person={person} catalog={records} refreshMe={me.refresh} refreshCatalog={catalog.refresh} />
+                : <Portfolios me={person} catalog={records} refreshCatalog={catalog.refresh}/>
+              }</QueryView>}</QueryView>
+            }
+          </PlatformErrorBoundary>
+        </div>
+      </main>
+    </div>
   </div>;
 }
