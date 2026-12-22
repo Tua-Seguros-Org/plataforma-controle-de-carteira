@@ -31,4 +31,5 @@ export { KpiCard } from './KpiCard';
 export { PageHeader } from './PageHeader';
 export { PageSkeleton } from './PageSkeleton';
 export { StatusBadge } from './StatusBadge';
+export { useCompactViewport } from './useCompactViewport';
 export type { StatusTone } from './StatusBadge';

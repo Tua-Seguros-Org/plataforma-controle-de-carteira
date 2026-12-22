@@ -1,8 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { MoreVertical } from 'lucide-react';
+import { toast } from 'sonner';
 import { portaisCall, SITUACOES, type Acesso, type HistoricoItem, type PortalUrl } from './api';
-import { PageHeader } from '@/components/tua/PageHeader';
+import {
+  DataTable,
+  ErrorState,
+  Field,
+  KpiCard,
+  PageHeader,
+  StatusBadge,
+  useCompactViewport,
+  type DataTableColumn,
+  type StatusTone,
+} from '@/components/tua';
 import { Button } from '@/components/ui/button';
-import './portais.css';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 type Rascunho = {
   cliente: string;
@@ -14,6 +35,20 @@ type Rascunho = {
 };
 
 const PENDENTES = new Set(['recusado', 'impedido', 'inconclusivo', 'dados_pendentes', 'erro']);
+
+/** Tom do selo de login: mesmo significado, mesma cor. */
+const TOM_LOGIN: Record<string, StatusTone> = {
+  logado: 'ok',
+  recusado: 'bad',
+  impedido: 'warn',
+  inconclusivo: 'info',
+  dados_pendentes: 'warn',
+  erro: 'bad',
+  nao_testado: 'neutral',
+};
+
+/** O `table { min-width: 865px }` legado de globals.css não vale para as tabelas do kit. */
+const TABELA_AJUSTADA = '[&_table]:min-w-0 [&_td]:whitespace-normal [&_th]:whitespace-normal';
 
 function dataCurta(valor: string | null) {
   if (!valor) return '—';
@@ -48,7 +83,7 @@ export function PortaisPage() {
   const [filtroUrl, setFiltroUrl] = useState('');
   const [filtroSituacao, setFiltroSituacao] = useState('');
   const [erro, setErro] = useState('');
-  const [aviso, setAviso] = useState('');
+  const [erroCarga, setErroCarga] = useState('');
   const [editando, setEditando] = useState<Acesso | null>(null);
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [historico, setHistorico] = useState<{ acesso: Acesso; itens: HistoricoItem[] } | null>(null);
@@ -57,7 +92,7 @@ export function PortaisPage() {
   const [enviando, setEnviando] = useState(false);
 
   const carregar = useCallback(async () => {
-    setErro('');
+    setErroCarga('');
     try {
       const [lista, portais] = await Promise.all([
         portaisCall<Acesso[]>('acessos.listar', {}),
@@ -66,7 +101,7 @@ export function PortaisPage() {
       setTodos(lista);
       setUrls(portais);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível carregar os acessos.');
+      setErroCarga(e instanceof Error ? e.message : 'Não foi possível carregar os acessos.');
     }
   }, []);
 
@@ -98,8 +133,7 @@ export function PortaisPage() {
       if (filtroSituacao && filtroSituacao !== 'pendencia' && item.situacaoLogin !== filtroSituacao) return false;
       if (!termo) return true;
       const alvo = normaliza(
-        [item.cliente, item.usuario, item.codigoEmpresa, item.urlId ? urlNome.get(item.urlId) ?? '' : '']
-          .join(' '),
+        [item.cliente, item.usuario, item.codigoEmpresa, item.urlId ? urlNome.get(item.urlId) ?? '' : ''].join(' '),
       );
       return alvo.includes(termo);
     });
@@ -112,12 +146,19 @@ export function PortaisPage() {
     setFiltroSituacao('');
   }
 
+  function fecharEdicao() {
+    setEditando(null);
+    setRascunho(null);
+  }
+
   async function enviarGalt() {
     setEnviando(true);
     setErro('');
     try {
       const r = await portaisCall<{ enviados: number }>('acessos.enviar_galt', {});
-      setAviso(`${r.enviados} acesso(s) pendente(s) enviados para o Galt resolver. O resultado volta no status de cada acesso e nos Logs.`);
+      toast.success(
+        `${r.enviados} acesso(s) pendente(s) enviados para o Galt resolver. O resultado volta no status de cada acesso e nos Logs.`,
+      );
       await carregar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível enviar as pendências.');
@@ -128,10 +169,10 @@ export function PortaisPage() {
 
   async function pedirTeste(item: Acesso) {
     setOcupado(true);
-    setAviso('');
+    setErro('');
     try {
       await portaisCall('acessos.testar', { id: item.id });
-      setAviso(`Teste pedido para ${item.cliente || item.usuario || 'o acesso'}.`);
+      toast.success(`Teste pedido para ${item.cliente || item.usuario || 'o acesso'}.`);
       await carregar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível pedir o teste.');
@@ -146,9 +187,8 @@ export function PortaisPage() {
     setErro('');
     try {
       await portaisCall('acessos.salvar', { id: editando.id, versao: editando.versao, ...rascunho });
-      setEditando(null);
-      setRascunho(null);
-      setAviso('Acesso salvo. Se a senha ou o usuário mudou, o próximo login valida a credencial.');
+      fecharEdicao();
+      toast.success('Acesso salvo. Se a senha ou o usuário mudou, o próximo login valida a credencial.');
       await carregar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível salvar.');
@@ -159,6 +199,7 @@ export function PortaisPage() {
 
   async function abrirHistorico(item: Acesso) {
     setOcupado(true);
+    setErro('');
     try {
       const itens = await portaisCall<HistoricoItem[]>('acessos.historico', { id: item.id });
       setHistorico({ acesso: item, itens });
@@ -169,8 +210,237 @@ export function PortaisPage() {
     }
   }
 
+  const compacta = useCompactViewport();
+
+  function abrirEdicao(a: Acesso) {
+    setEditando(a);
+    setRascunho(rascunhoDe(a));
+    setHistorico(null);
+  }
+
+  const celulaSenha = (a: Acesso) => (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{verSenha === a.id ? a.senha : '••••••'}</code>
+      <Button
+        type="button"
+        variant="link"
+        className="h-auto min-h-0 border-0 bg-transparent p-0 text-xs font-medium"
+        onClick={() => setVerSenha(verSenha === a.id ? null : a.id)}
+      >
+        {verSenha === a.id ? 'ocultar' : 'ver'}
+      </Button>
+    </span>
+  );
+
+  const celulaLogin = (a: Acesso) => (
+    <div className="grid justify-items-start gap-1">
+      <StatusBadge tone={TOM_LOGIN[a.situacaoLogin] ?? 'neutral'} dot className="max-w-full whitespace-normal text-left">
+        {rotuloSituacao(a.situacaoLogin)}
+      </StatusBadge>
+      {a.detalheLogin && <span className="break-words text-xs text-muted-foreground">{a.detalheLogin}</span>}
+      {a.testePedidoEm && (
+        <span className="text-[11px] text-muted-foreground">teste pedido {dataCurta(a.testePedidoEm)}</span>
+      )}
+      {a.testadoEm && <span className="text-[11px] text-muted-foreground">testado {dataCurta(a.testadoEm)}</span>}
+    </div>
+  );
+
+  const colunasDesktop: DataTableColumn<Acesso>[] = [
+    {
+      id: 'cliente',
+      header: 'Cliente',
+      kind: 'text',
+      value: (a) => a.cliente,
+      cell: (a) => (
+        <div className={cn('grid gap-1', !a.ativo && 'text-muted-foreground')}>
+          <span className="break-words font-medium">{a.cliente || '—'}</span>
+          {!a.ativo && (
+            <StatusBadge tone="neutral" className="justify-self-start">
+              inativo
+            </StatusBadge>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: 'portal',
+      header: 'Portal',
+      kind: 'text',
+      value: (a) => (a.urlId ? `${a.urlId} ${urlNome.get(a.urlId) ?? ''}`.trim() : ''),
+      cell: (a) =>
+        a.urlId ? (
+          <span className="block break-words" title={`${a.urlId} ${urlNome.get(a.urlId) ?? ''} · ${a.url}`}>
+            <b className="font-semibold text-foreground">{a.urlId}</b> {urlNome.get(a.urlId) ?? ''}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">sem portal</span>
+        ),
+    },
+    {
+      id: 'usuario',
+      header: 'Usuário / código',
+      kind: 'text',
+      value: (a) => [a.usuario, a.codigoEmpresa].filter(Boolean).join(' '),
+      cell: (a) => (
+        <div className="grid gap-0.5 break-words">
+          <span>{a.usuario || '—'}</span>
+          {a.codigoEmpresa && <span className="text-xs text-muted-foreground">cód. {a.codigoEmpresa}</span>}
+        </div>
+      ),
+    },
+    { id: 'senha', header: 'Senha', kind: 'text', cell: celulaSenha },
+    {
+      id: 'login',
+      header: 'Login',
+      kind: 'badge',
+      value: (a) => rotuloSituacao(a.situacaoLogin),
+      cell: celulaLogin,
+    },
+    {
+      id: 'acoes',
+      header: 'Ações',
+      kind: 'actions',
+      cell: (a) => (
+        <div className="flex flex-nowrap justify-end gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 px-2 text-xs"
+            disabled={ocupado}
+            onClick={() => abrirEdicao(a)}
+          >
+            Editar
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 px-2 text-xs"
+            disabled={ocupado}
+            onClick={() => void abrirHistorico(a)}
+          >
+            Histórico
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 px-2 text-xs"
+            title="Pedir teste de login deste acesso"
+            disabled={ocupado}
+            onClick={() => void pedirTeste(a)}
+          >
+            Testar
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
+  const colunasCelular: DataTableColumn<Acesso>[] = [
+    {
+      id: 'acesso',
+      header: 'Cliente e acesso',
+      kind: 'text',
+      value: (a) => a.cliente,
+      cell: (a) => (
+        <div className={cn('grid gap-1 [overflow-wrap:anywhere]', !a.ativo && 'text-muted-foreground')}>
+          <span className="font-medium">{a.cliente || '—'}</span>
+          {!a.ativo && (
+            <StatusBadge tone="neutral" className="justify-self-start">
+              inativo
+            </StatusBadge>
+          )}
+          <span className="text-xs text-muted-foreground">
+            {a.urlId ? `${a.urlId} ${urlNome.get(a.urlId) ?? ''}` : 'sem portal'}
+          </span>
+          <span className="text-xs">{a.usuario || '—'}</span>
+          {a.codigoEmpresa && <span className="text-xs text-muted-foreground">cód. {a.codigoEmpresa}</span>}
+          {celulaSenha(a)}
+        </div>
+      ),
+    },
+    {
+      id: 'login',
+      header: 'Login',
+      kind: 'badge',
+      width: 132,
+      value: (a) => rotuloSituacao(a.situacaoLogin),
+      cell: celulaLogin,
+    },
+    {
+      id: 'acoes',
+      header: '',
+      kind: 'actions',
+      width: 56,
+      cell: (a) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={`Ações de ${a.cliente || a.usuario || 'acesso'}`}
+            >
+              <MoreVertical className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem disabled={ocupado} onSelect={() => abrirEdicao(a)}>
+              Editar
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={ocupado} onSelect={() => void abrirHistorico(a)}>
+              Histórico
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={ocupado} onSelect={() => void pedirTeste(a)}>
+              Testar
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
+
+  const colunas = compacta ? colunasCelular : colunasDesktop;
+
+
+  const colunasHistorico: DataTableColumn<HistoricoItem>[] = [
+    {
+      id: 'quando',
+      header: 'Quando',
+      kind: 'date',
+      value: (h) => h.em,
+      cell: (h) => <span className="whitespace-nowrap tabular-nums">{dataCurta(h.em)}</span>,
+    },
+    {
+      id: 'acao',
+      header: 'Ação',
+      kind: 'text',
+      value: (h) => h.acao,
+      cell: (h) => <span className="font-medium">{h.acao}</span>,
+    },
+    { id: 'origem', header: 'Origem', kind: 'text', value: (h) => h.origem, cell: (h) => h.origem },
+    {
+      id: 'detalhe',
+      header: 'Detalhe',
+      kind: 'text',
+      value: (h) => [h.campos.join(', '), h.detalhe].filter(Boolean).join(' · '),
+      cell: (h) => (
+        <span className="break-words">
+          {h.campos.join(', ')}
+          {h.campos.length > 0 && h.detalhe ? ' · ' : ''}
+          {h.detalhe}
+        </span>
+      ),
+    },
+  ];
+
+  const carregando = todos === null && !erroCarga;
+
   return (
-    <section className="portais" aria-labelledby="portais-titulo">
+    <section className="grid min-w-0 gap-4" aria-labelledby="portais-titulo">
       <PageHeader
         titleId="portais-titulo"
         kicker="Operação D-10 · credenciais"
@@ -187,322 +457,241 @@ export function PortaisPage() {
         }
       />
 
-      <div className="portais-kpis">
-        <article className="portais-kpi">
-          <span>Total de acessos</span>
-          <strong>{total}</strong>
-          <small>{urls.length} portais</small>
-        </article>
-        <article className="portais-kpi portais-kpi-ok">
-          <span>Login confirmado</span>
-          <strong>{confirmados}</strong>
-          <small>{pct(confirmados)} do total</small>
-        </article>
-        <article className="portais-kpi portais-kpi-warn">
-          <span>Com pendência</span>
-          <strong>{alertas}</strong>
-          <small>recusa, bloqueio ou dado faltando</small>
-        </article>
-        <article className="portais-kpi">
-          <span>Não testados</span>
-          <strong>{naoTestados}</strong>
-          <small>{pct(naoTestados)} do total</small>
-        </article>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard label="Total de acessos" value={total} hint={`${urls.length} portais`} loading={carregando} />
+        <KpiCard
+          label="Login confirmado"
+          value={confirmados}
+          hint={`${pct(confirmados)} do total`}
+          tone="ok"
+          loading={carregando}
+        />
+        <KpiCard
+          label="Com pendência"
+          value={alertas}
+          hint="recusa, bloqueio ou dado faltando"
+          tone="warn"
+          loading={carregando}
+        />
+        <KpiCard
+          label="Não testados"
+          value={naoTestados}
+          hint={`${pct(naoTestados)} do total`}
+          tone="info"
+          loading={carregando}
+        />
       </div>
 
       {total > 0 && (
         <div
-          className="portais-cobertura"
+          className="flex h-1.5 overflow-hidden rounded-full bg-[#e6ebee]"
           role="img"
           aria-label={`Cobertura: ${confirmados} confirmados, ${alertas} com pendência, ${naoTestados} não testados`}
         >
-          <span className="portais-seg portais-seg-ok" style={{ width: `${(confirmados / total) * 100}%` }} />
-          <span className="portais-seg portais-seg-warn" style={{ width: `${(alertas / total) * 100}%` }} />
-          <span className="portais-seg portais-seg-mute" style={{ width: `${(naoTestados / total) * 100}%` }} />
+          <span className="block h-full bg-[#478603]" style={{ width: `${(confirmados / total) * 100}%` }} />
+          <span className="block h-full bg-[#b07300]" style={{ width: `${(alertas / total) * 100}%` }} />
+          <span className="block h-full bg-[#c3ccd3]" style={{ width: `${(naoTestados / total) * 100}%` }} />
         </div>
       )}
 
-      <div className="portais-portais" aria-label="Portais">
-        {urls.map((u) => {
-          const pctLogados = u.acessos > 0 ? Math.round((u.logados / u.acessos) * 100) : 0;
-          const ativo = filtroUrl === u.id;
-          return (
-            <button
-              key={u.id}
-              type="button"
-              className={`portais-portal${ativo ? ' is-active' : ''}`}
-              aria-pressed={ativo}
-              title={u.operadora || u.nome}
-              onClick={() => setFiltroUrl(ativo ? '' : u.id)}
-            >
-              <span className="portais-portal-id">{u.id}</span>
-              <span className="portais-portal-nome">{u.nome}</span>
-              <span className="portais-portal-num">
-                {u.logados}/{u.acessos}
-              </span>
-              <span className="portais-portal-bar" aria-hidden="true">
-                <i style={{ width: `${pctLogados}%` }} />
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {urls.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-label="Portais">
+          {urls.map((u) => {
+            const pctLogados = u.acessos > 0 ? Math.round((u.logados / u.acessos) * 100) : 0;
+            const ativo = filtroUrl === u.id;
+            return (
+              <Button
+                key={u.id}
+                type="button"
+                variant="outline"
+                aria-pressed={ativo}
+                title={u.operadora || u.nome}
+                onClick={() => setFiltroUrl(ativo ? '' : u.id)}
+                className={cn(
+                  'h-auto min-h-0 min-w-0 flex-col items-stretch gap-1.5 whitespace-normal rounded-md px-2.5 py-2 text-left font-normal',
+                  ativo && 'border-foreground bg-muted',
+                )}
+              >
+                <span className="flex min-w-0 items-baseline gap-1.5">
+                  <span className="shrink-0 text-[11px] font-bold text-foreground">{u.id}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{u.nome}</span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                    {u.logados}/{u.acessos}
+                  </span>
+                </span>
+                <span className="block h-[3px] w-full overflow-hidden rounded-full bg-[#e8edf1]" aria-hidden="true">
+                  <i className="block h-full bg-[#478603]" style={{ width: `${pctLogados}%` }} />
+                </span>
+              </Button>
+            );
+          })}
+        </div>
+      )}
 
-      <div className="portais-filtros">
-        <label className="portais-busca">
-          <span>Buscar</span>
-          <input
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Buscar" className="min-w-[200px] flex-1 basis-[260px]">
+          <Input
             type="search"
             value={busca}
             placeholder="Cliente, usuário, código ou portal"
+            className="h-9"
             onChange={(e) => setBusca(e.target.value)}
           />
-        </label>
-        <label>
-          <span>Situação do login</span>
-          <select value={filtroSituacao} onChange={(e) => setFiltroSituacao(e.target.value)}>
-            <option value="">Todas</option>
-            <option value="pendencia">Com pendência</option>
+        </Field>
+        <Select
+          value={filtroSituacao || 'todas'}
+          onValueChange={(valor) => setFiltroSituacao(valor === 'todas' ? '' : valor)}
+        >
+         
+          <Field label="Situação do login" className="w-full sm:w-[230px]">
+            <SelectTrigger className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+          </Field>
+          <SelectContent>
+            <SelectItem value="todas">Todas</SelectItem>
+            <SelectItem value="pendencia">Com pendência</SelectItem>
             {SITUACOES.map((s) => (
-              <option key={s.id} value={s.id}>
+              <SelectItem key={s.id} value={s.id}>
                 {s.label}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </label>
+          </SelectContent>
+        </Select>
         {temFiltro && (
-          <button type="button" className="portais-limpar" onClick={limparFiltros}>
+          <Button type="button" variant="outline" className="h-9" onClick={limparFiltros}>
             Limpar filtros
-          </button>
+          </Button>
         )}
       </div>
 
-      {erro && (
-        <div className="adm-error" role="alert">
-          <p>{erro}</p>
-        </div>
-      )}
-      {aviso && (
-        <p className="adm-notice" role="status">
-          {aviso}
-        </p>
-      )}
+      {erro && <ErrorState title="Não foi possível concluir a ação" error={erro} />}
 
       {editando && rascunho && (
         <form
-          className="portais-edicao"
+          className="grid min-w-0 gap-3 rounded-lg border border-border border-l-[3px] border-l-foreground bg-card p-4"
           onSubmit={(e) => {
             e.preventDefault();
             void salvar();
           }}
         >
-          <div className="portais-edicao-head">
-            <h2>Editar acesso</h2>
-            <button
-              type="button"
-              className="portais-fechar"
-              disabled={ocupado}
-              onClick={() => {
-                setEditando(null);
-                setRascunho(null);
-              }}
-            >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="grid gap-0.5">
+              <h2 className="text-base font-semibold text-foreground">Editar acesso</h2>
+              <p className="text-xs text-muted-foreground">
+                {editando.origemAba ? `${editando.origemAba} · linha ${editando.origemLinha}` : 'Cadastro manual'}
+              </p>
+            </div>
+            <Button type="button" variant="ghost" size="sm" className="border-0" disabled={ocupado} onClick={fecharEdicao}>
               Fechar
-            </button>
+            </Button>
           </div>
-          <p className="portais-muted">
-            {editando.origemAba ? `${editando.origemAba} · linha ${editando.origemLinha}` : 'Cadastro manual'}
-          </p>
-          <div className="portais-campos">
-            <label>
-              Cliente
-              <input
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Cliente">
+              <Input
                 value={rascunho.cliente}
                 maxLength={300}
                 onChange={(e) => setRascunho({ ...rascunho, cliente: e.target.value })}
               />
-            </label>
-            <label>
-              URL de login
-              <input
+            </Field>
+            <Field label="URL de login">
+              <Input
                 value={rascunho.url}
                 maxLength={2048}
                 onChange={(e) => setRascunho({ ...rascunho, url: e.target.value })}
               />
-            </label>
-            <label>
-              Código da empresa
-              <input
+            </Field>
+            <Field label="Código da empresa">
+              <Input
                 value={rascunho.codigoEmpresa}
                 maxLength={200}
                 onChange={(e) => setRascunho({ ...rascunho, codigoEmpresa: e.target.value })}
               />
-            </label>
-            <label>
-              Usuário
-              <input
+            </Field>
+            <Field label="Usuário">
+              <Input
                 value={rascunho.usuario}
                 maxLength={300}
                 onChange={(e) => setRascunho({ ...rascunho, usuario: e.target.value })}
               />
-            </label>
-            <label>
-              Senha
-              <input
+            </Field>
+            <Field label="Senha">
+              <Input
                 value={rascunho.senha}
                 maxLength={300}
                 onChange={(e) => setRascunho({ ...rascunho, senha: e.target.value })}
               />
-            </label>
-            <label className="portais-check">
-              <input
-                type="checkbox"
-                checked={rascunho.ativo}
-                onChange={(e) => setRascunho({ ...rascunho, ativo: e.target.checked })}
-              />
-              Ativo (entra nas rodadas de login)
-            </label>
+            </Field>
           </div>
-          <div className="portais-acoes">
-            <button type="submit" className="portais-primario" disabled={ocupado}>
+          <label className="flex items-center gap-2 text-sm font-normal text-foreground">
+            <Checkbox
+              checked={rascunho.ativo}
+              onCheckedChange={(valor) => setRascunho({ ...rascunho, ativo: Boolean(valor) })}
+            />
+            Ativo (entra nas rodadas de login)
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="secondary" disabled={ocupado}>
               Salvar acesso
-            </button>
-            <button
-              type="button"
-              disabled={ocupado}
-              onClick={() => {
-                setEditando(null);
-                setRascunho(null);
-              }}
-            >
+            </Button>
+            <Button type="button" variant="outline" disabled={ocupado} onClick={fecharEdicao}>
               Cancelar
-            </button>
+            </Button>
           </div>
         </form>
       )}
 
       {historico && (
-        <div className="portais-historico">
-          <div className="portais-edicao-head">
-            <h2>Histórico · {historico.acesso.cliente || historico.acesso.usuario}</h2>
-            <button type="button" className="portais-fechar" onClick={() => setHistorico(null)}>
+        <div className="grid min-w-0 gap-2 rounded-lg border border-border border-l-[3px] border-l-foreground bg-card p-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h2 className="text-base font-semibold text-foreground">
+              Histórico · {historico.acesso.cliente || historico.acesso.usuario}
+            </h2>
+            <Button type="button" variant="ghost" size="sm" className="border-0" onClick={() => setHistorico(null)}>
               Fechar
-            </button>
+            </Button>
           </div>
-          {historico.itens.length === 0 ? (
-            <p className="portais-muted">Sem registros.</p>
-          ) : (
-            <ul>
-              {historico.itens.map((h, i) => (
-                <li key={i}>
-                  <strong>{h.acao}</strong>
-                  <span>
-                    {dataCurta(h.em)} · {h.origem}
-                    {h.campos.length > 0 && ` · ${h.campos.join(', ')}`}
-                    {h.detalhe && ` · ${h.detalhe}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <DataTable
+            data={historico.itens}
+            columns={colunasHistorico}
+            rowId={(_, i) => String(i)}
+            density="compact"
+            densityToggle={false}
+            pageSize={false}
+            emptyTitle="Sem registros"
+            emptyDescription="Nenhuma alteração registrada para este acesso."
+            className={TABELA_AJUSTADA}
+          />
         </div>
       )}
 
-      {todos === null ? (
-        <p className="portais-muted" role="status">
-          Carregando acessos…
-        </p>
-      ) : lista.length === 0 ? (
-        <p className="portais-vazio">Nenhum acesso encontrado com esses filtros.</p>
-      ) : (
-        <div className="portais-tabela">
-          <table>
-            <caption className="portais-caption">
-              {lista.length} de {total} acessos
-              {temFiltro ? ' (filtro ativo)' : ''}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Cliente</th>
-                <th scope="col">Portal</th>
-                <th scope="col">Usuário / código</th>
-                <th scope="col">Senha</th>
-                <th scope="col">Login</th>
-                <th scope="col">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.map((item) => (
-                <tr key={item.id} className={item.ativo ? undefined : 'is-inativo'}>
-                  <td className="portais-col-cliente">
-                    <span className="portais-cliente-nome" title={item.cliente}>
-                      {item.cliente || '—'}
-                    </span>
-                    {!item.ativo && <em className="portais-tag">inativo</em>}
-                  </td>
-                  <td>
-                    {item.urlId ? (
-                      <span className="portais-portal-ref" title={`${item.urlId} ${urlNome.get(item.urlId) ?? ''} · ${item.url}`}>
-                        <b>{item.urlId}</b> {urlNome.get(item.urlId) ?? ''}
-                      </span>
-                    ) : (
-                      <span className="portais-muted">sem portal</span>
-                    )}
-                  </td>
-                  <td>
-                    <span>{item.usuario || '—'}</span>
-                    {item.codigoEmpresa && <div className="portais-url">cód. {item.codigoEmpresa}</div>}
-                  </td>
-                  <td className="portais-col-senha">
-                    <code>{verSenha === item.id ? item.senha : '••••••'}</code>
-                    <button
-                      type="button"
-                      className="portais-link"
-                      onClick={() => setVerSenha(verSenha === item.id ? null : item.id)}
-                    >
-                      {verSenha === item.id ? 'ocultar' : 'ver'}
-                    </button>
-                  </td>
-                  <td className="portais-col-login">
-                    <span className={`portais-badge portais-${item.situacaoLogin}`}>
-                      {rotuloSituacao(item.situacaoLogin)}
-                    </span>
-                    {item.detalheLogin && <div className="portais-detalhe">{item.detalheLogin}</div>}
-                    {item.testePedidoEm && (
-                      <div className="portais-url">teste pedido {dataCurta(item.testePedidoEm)}</div>
-                    )}
-                    {item.testadoEm && <div className="portais-url">testado {dataCurta(item.testadoEm)}</div>}
-                  </td>
-                  <td className="portais-col-acoes">
-                    <button
-                      type="button"
-                      disabled={ocupado}
-                      onClick={() => {
-                        setEditando(item);
-                        setRascunho(rascunhoDe(item));
-                        setHistorico(null);
-                      }}
-                    >
-                      Editar
-                    </button>
-                    <button type="button" disabled={ocupado} onClick={() => void abrirHistorico(item)}>
-                      Histórico
-                    </button>
-                    <button
-                      type="button"
-                      title="Pedir teste de login deste acesso"
-                      disabled={ocupado}
-                      onClick={() => void pedirTeste(item)}
-                    >
-                      Testar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <DataTable
+        data={lista}
+        columns={colunas}
+        rowId={(a) => a.id}
+        caption={`${lista.length} de ${total} acessos`}
+        loading={carregando}
+        error={erroCarga || undefined}
+        onRetry={() => void carregar()}
+        emptyTitle={temFiltro ? 'Nenhum acesso encontrado com esses filtros' : 'Nenhum acesso cadastrado'}
+        emptyDescription={
+          temFiltro
+            ? 'Ajuste a busca ou o filtro de portal e situação.'
+            : 'Os acessos aparecem aqui depois da importação da planilha ou do cadastro manual.'
+        }
+        emptyAction={
+          temFiltro ? (
+            <Button type="button" variant="outline" size="sm" onClick={limparFiltros}>
+              Limpar filtros
+            </Button>
+          ) : undefined
+        }
+        exportCsv
+        exportFileName="acessos-portais.csv"
+        pageSize={25}
+        footerNote={temFiltro ? 'filtro ativo' : undefined}
+        className={TABELA_AJUSTADA}
+      />
     </section>
   );
 }
