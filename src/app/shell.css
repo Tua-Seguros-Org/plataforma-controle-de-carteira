@@ -1,12 +1,6 @@
-/* Shell executivo da Plataforma Tua (F2): fontes do sistema, container único e neutralização do .adm-main legado. */
+/* Shell executivo da Plataforma Tua (F2): fontes do sistema e container único. */
 .tua-shell {
   font-family: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
-}
-.tua-shell .adm-main {
-  width: 100%;
-  max-width: none;
-  padding: 0;
-  min-width: 0;
 }
 .tua-shell .tua-page {
   width: 100%;

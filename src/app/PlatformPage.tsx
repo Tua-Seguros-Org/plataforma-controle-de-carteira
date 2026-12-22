@@ -26,9 +26,6 @@ import { cn } from '@/lib/utils';
 import { PlatformErrorBoundary } from './PlatformErrorBoundary';
 import { PlatformNav } from './PlatformNav';
 import { sectionLabel, type SectionId } from './platformSections';
-import '@/features/usuarios/admin.css';
-import '@/features/configuracoes/settings.css';
-import '@/features/configuracoes/corporate.css';
 import './shell.css';
 
 const SIDEBAR_KEY = 'tua.plataforma.sidebar-recolhida';
@@ -211,7 +208,7 @@ export function PlatformPage({ role }: { role: EntryRole }) {
         </div>
       </header>
 
-      <main id="tua-conteudo" className="adm-main min-w-0" aria-label="Área principal">
+      <main id="tua-conteudo" className="min-w-0" aria-label="Área principal">
         <div className="tua-page">
           {logoutError && (
             <div role="alert" className="mb-4 rounded-md border border-[#f1c9c4] bg-[#fdf3f2] px-3 py-2 text-sm text-[#7c241f]">
