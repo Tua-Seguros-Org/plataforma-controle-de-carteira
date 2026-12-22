@@ -24,6 +24,11 @@ function identity(id,email) {
   return {user,claims,session:{user,access_token:token,refresh_token:'fixture-'+id,expires_in:3600,expires_at:timestamp+3600,token_type:'bearer'}};
 }
 
+async function escolher(page,campo,opcao) {
+  await page.getByRole('combobox',{name:campo}).click();
+  await page.getByRole('option',{name:opcao,exact:true}).click();
+}
+
 async function run() {
   const db = await PGlite.create();
   const browser = await chromium.launch({headless:true,channel:process.env.TEST_BROWSER_CHANNEL});
@@ -117,7 +122,7 @@ async function run() {
     }
     await db.exec("update public.tua_portfolios set notes='conteúdo restrito de teste' where id=(select id from tua_private.scopes where name='Carteira B')");
     const sidebar = master.getByRole('navigation',{name:'Seções da plataforma'});
-    assert.deepEqual(await sidebar.getByRole('link').allTextContents(),['Carteiras','Configurações']);
+    assert.deepEqual(await sidebar.getByRole('link').allTextContents(),['Carteiras','D-10','Acessos aos portais','Logs','Pessoas','Configurações']);
     await sidebar.getByRole('link',{name:'Configurações'}).click();
     await master.getByRole('link',{name:'Acessos',exact:true}).click();
     const tabs = master.getByRole('tablist',{name:'Acessos'});
@@ -143,11 +148,11 @@ async function run() {
     await master.getByRole('button',{name:'Adicionar usuário',exact:true}).click();
     await master.waitForFunction(()=>document.activeElement?.getAttribute('type')==='email');
     await master.getByLabel('E-mail do convidado').fill(people[1].user.email);
-    await master.getByRole('combobox',{name:/^Carteira/}).selectOption({label:'Carteira A'});
-    await master.getByLabel('Perfil ou ação').selectOption({label:'Consulta'});
+    await escolher(master,/^Carteira/,'Carteira A');
+    await escolher(master,'Perfil ou ação','Consulta');
     await master.getByRole('button',{name:'Incluir permissão'}).click();
-    await master.getByRole('combobox',{name:/^Carteira/}).selectOption({label:'Carteira B'});
-    await master.getByLabel('Perfil ou ação').selectOption('edit');
+    await escolher(master,/^Carteira/,'Carteira B');
+    await escolher(master,'Perfil ou ação','Editar');
     await master.getByRole('button',{name:'Incluir permissão'}).click();
     await master.getByRole('button',{name:'Revisar convite'}).click();
     await master.getByRole('button',{name:'Enviar convite'}).click();
@@ -158,7 +163,7 @@ async function run() {
     await reply;
     await master.getByRole('heading',{name:'Carteiras',exact:true}).waitFor();
     await master.goto(base+'/plataforma?secao=convites');
-    await master.locator('article .adm-tag').filter({hasText:/^Enviado$/}).waitFor();
+    await master.getByText('Enviado',{exact:true}).first().waitFor();
     assert.deepEqual(mails,[{type:'/auth/v1/otp',recipient:people[1].user.email}]);
     await member.reload();
     await member.getByRole('button',{name:/Aceitar convite/i}).first().click();
