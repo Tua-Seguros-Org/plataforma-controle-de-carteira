@@ -4,51 +4,52 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Tua Seguros — tokens do sistema (F0) */
+    --background: 216 33% 97%;        /* canvas #f5f7fa */
+    --foreground: 217 61% 16%;        /* tinta #102443 */
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 217 61% 16%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 217 61% 16%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 218 96% 18%;           /* marinho #022259 */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 213 27% 95%;
+    --secondary-foreground: 217 61% 16%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 213 27% 95%;
+    --muted-foreground: 215 18% 42%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 213 30% 94%;
+    --accent-foreground: 218 96% 18%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 4 70% 40%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 214 25% 88%;            /* linha #dbe3df */
+    --input: 214 25% 86%;
+    --ring: 218 68% 44%;              /* foco #245cbe */
 
     --radius: 0.5rem;
 
-    --sidebar-background: 0 0% 98%;
+    /* marca / semânticas */
+    --brand: 89 95% 27%;              /* assinatura #478603 */
+    --action: 90 100% 22%;            /* ação #387000 */
+    --ok: 109 44% 23%;
+    --warn: 38 100% 21%;
+    --bad: 4 70% 32%;
 
-    --sidebar-foreground: 240 5.3% 26.1%;
-
-    --sidebar-primary: 240 5.9% 10%;
-
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 218 96% 18%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 89 95% 27%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 218 70% 26%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 218 60% 30%;
+    --sidebar-ring: 218 68% 44%;
   }
 
   .dark {
