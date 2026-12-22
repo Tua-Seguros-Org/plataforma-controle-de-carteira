@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { ArrowLeft, MoreVertical } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   actionNames,
   delegableCatalog,
@@ -14,38 +16,83 @@ import {
   type Page,
   type Person,
 } from './model';
-import { AccessSummary, Checklist, ErrorNotice, GrantsEditor, Pager, QueryView,  } from './shared';
+import { AccessSummary, Checklist, EstadoBadge, ErrorNotice, GrantsEditor, Pager, QueryView } from './shared';
 import { useCommand, useQuery } from './operations';
+import {
+  ConfirmDialog,
+  DataTable,
+  Field,
+  useCompactViewport,
+  type DataTableColumn,
+} from '@/components/tua';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+
+const SECAO = 'grid min-w-0 gap-3';
+const CARTAO = 'grid min-w-0 gap-3 rounded-lg border border-border bg-card p-4';
+const PAINEL = 'grid min-w-0 gap-3 rounded-lg border border-border border-l-[3px] border-l-foreground bg-card p-4';
+
+const OPERACOES: Record<string, { titulo: string; texto: string }> = {
+  active: { titulo: 'Revisar reativação', texto: 'Ao reativar, a pessoa poderá usar estas permissões:' },
+  suspended: { titulo: 'Suspender vínculo', texto: 'A próxima operação protegida será bloqueada.' },
+  revoked: {
+    titulo: 'Revogar vínculo',
+    texto: 'A revogação encerra as concessões. Um retorno exigirá novo convite.',
+  },
+  transfer: {
+    titulo: 'Transferir titularidade',
+    texto: 'O destinatário deverá aceitar a titularidade. A proposta e o aceite exigem login recente.',
+  },
+};
 
 export function EffectiveAccess({ person, catalog }: { person: Detail; catalog: Catalog }) {
   return (
-    <section className="adm-section">
-      <h3>Acesso efetivo por carteira</h3>
+    <section className="grid gap-2">
+      <h3 className="text-sm font-semibold text-foreground">Acesso efetivo por carteira</h3>
       {person.effective.length ? (
-        <ul className="adm-detail-list">
+        <ul className="grid list-disc gap-1 pl-5 text-sm text-foreground">
           {person.effective.map((item, i) => {
             const profile = catalog.profiles.find(
               (p) => p.id === item.source || 'profile:' + p.id === item.source,
             );
             return (
-              <li key={i}>
-                <strong>{scopeName(catalog, item.scopeId)}</strong> · {actionNames[item.action]}{' '}
-                <small>
-                  Origem: {profile?.name ?? (item.source === 'direct' ? 'Concessão direta' : 'Perfil atribuído')}
-                </small>
+              <li key={i} className="break-words">
+                <strong className="font-semibold">{scopeName(catalog, item.scopeId)}</strong> ·{' '}
+                {actionNames[item.action]}{' '}
+                <span className="text-xs text-muted-foreground">
+                  Origem:{' '}
+                  {profile?.name ?? (item.source === 'direct' ? 'Concessão direta' : 'Perfil atribuído')}
+                </span>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="adm-muted">Nenhuma ação de carteira disponível.</p>
+        <p className="text-sm text-muted-foreground">Nenhuma ação de carteira disponível.</p>
       )}
     </section>
   );
 }
 
-function GrantForm({ person, catalog, onSaved }: { person: Detail; catalog: Catalog; onSaved: () => void }) {
-  const [grants, setGrants] = useState(person.grants);
+function GrantForm({
+  person,
+  catalog,
+  onSaved,
+}: {
+  person: Detail;
+  catalog: Catalog;
+  onSaved: () => void;
+}) {
+  const [grants, setGrants] = useState<Grant[]>(person.grants);
   const [version] = useState(person.version);
   const [review, setReview] = useState(false);
   const { run, error, pending } = useCommand();
@@ -53,15 +100,19 @@ function GrantForm({ person, catalog, onSaved }: { person: Detail; catalog: Cata
   const next = summarize(grants, catalog);
   const changed = JSON.stringify(grants) !== JSON.stringify(person.grants);
   return (
-    <section className="adm-card">
-      <h2>Editar acesso</h2>
+    <section className={PAINEL}>
+      <h2 className="text-base font-semibold text-foreground">Editar acesso</h2>
       {review ? (
         <>
-          <h3>Alterações no acesso efetivo</h3>
-          <p>Ganha: {next.filter((a) => !previous.includes(a)).join(', ') || 'nenhuma ação'}.</p>
-          <p>Perde: {previous.filter((a) => !next.includes(a)).join(', ') || 'nenhuma ação'}.</p>
-          <h3>Concessões após salvar</h3>
-          <ul className="adm-summary">
+          <h3 className="text-sm font-semibold text-foreground">Alterações no acesso efetivo</h3>
+          <p className="text-sm text-foreground">
+            Ganha: {next.filter((a) => !previous.includes(a)).join(', ') || 'nenhuma ação'}.
+          </p>
+          <p className="text-sm text-foreground">
+            Perde: {previous.filter((a) => !next.includes(a)).join(', ') || 'nenhuma ação'}.
+          </p>
+          <h3 className="text-sm font-semibold text-foreground">Concessões após salvar</h3>
+          <ul className="list-disc pl-5 text-sm text-foreground">
             {grants.map((g, i) => (
               <li key={i}>
                 {scopeName(catalog, g.scopeId)} · {grantName(catalog, g)}
@@ -73,9 +124,9 @@ function GrantForm({ person, catalog, onSaved }: { person: Detail; catalog: Cata
         <GrantsEditor catalog={catalog} value={grants} onChange={setGrants} />
       )}
       <ErrorNotice error={error} />
-      <div className="adm-toolbar">
-        <button
-          className="adm-primary"
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
           disabled={!changed || pending}
           onClick={
             review
@@ -84,11 +135,11 @@ function GrantForm({ person, catalog, onSaved }: { person: Detail; catalog: Cata
           }
         >
           {review ? 'Salvar permissões' : 'Revisar permissões'}
-        </button>
+        </Button>
         {review && (
-          <button disabled={pending} onClick={() => setReview(false)}>
+          <Button type="button" variant="outline" disabled={pending} onClick={() => setReview(false)}>
             Voltar
-          </button>
+          </Button>
         )}
       </div>
     </section>
@@ -110,6 +161,7 @@ function MandateForm({
   const [search, setSearch] = useState('');
   const [cursor, setCursor] = useState('');
   const [review, setReview] = useState(false);
+  const auditorId = useId();
   const members = useQuery<Page<Person>>('users.list', { search, ...(cursor && { cursor }), limit: 20 });
   const { run, error, pending } = useCommand();
   const addresses = [
@@ -122,24 +174,26 @@ function MandateForm({
   ];
   const valid = addresses.every((email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email));
   return (
-    <section className="adm-card">
-      <h2>Delegação e auditoria</h2>
-      <p>O mandato limita as pessoas, destinatários, carteiras e ações que este gestor pode administrar.</p>
-      <label>
-        Buscar membros para o mandato
-        <input
-          value={search}
+    <section className={PAINEL}>
+      <h2 className="text-base font-semibold text-foreground">Delegação e auditoria</h2>
+      <p className="text-sm text-foreground">
+        O mandato limita as pessoas, destinatários, carteiras e ações que este gestor pode administrar.
+      </p>
+      <Field label="Buscar membros para o mandato">
+        <Input
           type="search"
+          value={search}
+          className="h-9"
           onChange={(e) => {
             setSearch(e.target.value);
             setCursor('');
             setReview(false);
           }}
         />
-      </label>
+      </Field>
       <QueryView query={members}>
         {(page) => (
-          <>
+          <div className={SECAO}>
             <Checklist
               legend="Membros gerenciáveis"
               options={page.items
@@ -152,12 +206,11 @@ function MandateForm({
               }}
             />
             <Pager cursor={cursor} next={page.nextCursor} change={setCursor} />
-          </>
+          </div>
         )}
       </QueryView>
-      <label>
-        E-mails que o gestor pode convidar
-        <textarea
+      <Field label="E-mails que o gestor pode convidar">
+        <Textarea
           rows={3}
           value={emails}
           onChange={(e) => {
@@ -166,8 +219,12 @@ function MandateForm({
           }}
           placeholder="Um endereço por linha"
         />
-      </label>
-      {!valid && <p className="adm-error">Confira os endereços de e-mail.</p>}
+      </Field>
+      {!valid && (
+        <p role="alert" className="text-xs font-medium text-destructive">
+          Confira os endereços de e-mail.
+        </p>
+      )}
       <Checklist
         legend="Carteiras delegáveis"
         options={catalog.scopes}
@@ -186,40 +243,45 @@ function MandateForm({
           setReview(false);
         }}
       />
-      <label className="adm-check">
-        <input
-          type="checkbox"
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id={auditorId}
           checked={draft.auditor}
-          onChange={(e) => {
-            setDraft({ ...draft, auditor: e.target.checked });
+          onCheckedChange={(valor) => {
+            setDraft({ ...draft, auditor: Boolean(valor) });
             setReview(false);
           }}
         />
-        Mandato de auditor, somente leitura de diretório e histórico dos membros selecionados
-      </label>
+        <label htmlFor={auditorId} className="min-w-0 text-sm font-normal leading-snug text-foreground">
+          Mandato de auditor, somente leitura de diretório e histórico dos membros selecionados
+        </label>
+      </div>
       {review && (
-        <div className="adm-notice">
+        <p role="status" className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground">
           Aplicar a {person.email} um mandato com {draft.members.length} membro(s), {addresses.length}{' '}
           destinatário(s), {draft.scopes.length} carteira(s) e {draft.actions.length} ação(ões)? Auditoria{' '}
           {draft.auditor ? 'habilitada' : 'desabilitada'}.
-        </div>
+        </p>
       )}
       <ErrorNotice error={error} />
-      <button
-        disabled={!valid || pending}
-        onClick={
-          review
-            ? () =>
-                void run(
-                  'user.mandate',
-                  { userId: person.id, version, mandate: { ...draft, emails: addresses } },
-                  onSaved,
-                )
-            : () => setReview(true)
-        }
-      >
-        {review ? 'Salvar mandato' : 'Revisar mandato'}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          disabled={!valid || pending}
+          onClick={
+            review
+              ? () =>
+                  void run(
+                    'user.mandate',
+                    { userId: person.id, version, mandate: { ...draft, emails: addresses } },
+                    onSaved,
+                  )
+              : () => setReview(true)
+          }
+        >
+          {review ? 'Salvar mandato' : 'Revisar mandato'}
+        </Button>
+      </div>
     </section>
   );
 }
@@ -239,169 +301,178 @@ function PersonDetail({
 }) {
   const query = useQuery<Detail>('user.get', { userId: id });
   const [panel, setPanel] = useState('');
-  const [notice, setNotice] = useState('');
   const [target, setTarget] = useState<{ operation: string; version: number }>();
   const { run, error, pending } = useCommand();
   const updated = () => {
     setPanel('');
     setTarget(undefined);
-    setNotice('Alteração registrada.');
+    toast.success('Alteração registrada.');
     query.refresh();
     refreshMe();
   };
   return (
-    <>
-      <button className="adm-back" onClick={onClose}>
-        ← Voltar aos usuários
-      </button>
+    <div className="grid min-w-0 gap-4">
+      <div>
+        <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onClose}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Voltar aos usuários
+        </Button>
+      </div>
       <QueryView query={query}>
-        {(person) => (
-          <>
-            <header className="adm-heading">
-              <div>
-                <h2>{person.name || 'Ficha da pessoa'}</h2>
-                <p>{person.email}</p>
+        {(person) => {
+          const operacao = target?.operation ?? '';
+          const alvo = OPERACOES[operacao];
+          const permissoes = summarize(person.grants, catalog).join(' · ');
+          return (
+            <div className="grid min-w-0 gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="grid min-w-0 gap-0.5">
+                  <h2 className="break-words text-xl font-semibold tracking-tight text-foreground">
+                    {person.name || 'Ficha da pessoa'}
+                  </h2>
+                  <p className="break-words text-sm text-muted-foreground">{person.email}</p>
+                </div>
+                <EstadoBadge estado={person.status} />
               </div>
-              <span className="adm-tag">{states[person.status] || person.status}</span>
-            </header>
-            {notice && (
-              <p role="status" className="adm-notice">
-                {notice}
-              </p>
-            )}
-            <section className="adm-card">
-              <h2>Vínculo e permissões</h2>
-              <p>{person.role === 'owner' ? 'Titular da TUA' : 'Membro da TUA'}</p>
-              <h3>Concessões atribuídas</h3>
-              {person.grants.length ? (
-                <ul className="adm-summary">
-                  {person.grants.map((g, i) => (
-                    <li key={i}>
-                      {scopeName(catalog, g.scopeId)} · {grantName(catalog, g)}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="adm-muted">Sem concessões atribuídas.</p>
-              )}
-              <EffectiveAccess person={person} catalog={catalog} />
-              <div className="adm-toolbar">
-                {person.canManage && ['active','suspended'].includes(person.status) && (
-                  <button
-                    onClick={() => {
-                      setTarget(undefined);
-                      setPanel(panel === 'grants' ? '' : 'grants');
-                    }}
-                  >
-                    Editar permissões
-                  </button>
+              <section className={CARTAO}>
+                <h2 className="text-base font-semibold text-foreground">Vínculo e permissões</h2>
+                <p className="text-sm text-muted-foreground">
+                  {person.role === 'owner' ? 'Titular da TUA' : 'Membro da TUA'}
+                </p>
+                <h3 className="text-sm font-semibold text-foreground">Concessões atribuídas</h3>
+                {person.grants.length ? (
+                  <ul className="list-disc pl-5 text-sm text-foreground">
+                    {person.grants.map((g, i) => (
+                      <li key={i}>
+                        {scopeName(catalog, g.scopeId)} · {grantName(catalog, g)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Sem concessões atribuídas.</p>
                 )}
-                {me.capabilities.owner && person.role !== 'owner' && person.status === 'active' && (
-                  <button
-                    onClick={() => {
-                      setTarget(undefined);
-                      setPanel(panel === 'mandate' ? '' : 'mandate');
-                    }}
-                  >
-                    Editar mandato
-                  </button>
-                )}
-                {person.canManage &&
-                  person.role !== 'owner' &&
-                  person.id !== me.id &&
-                  person.status !== 'revoked' && (
-                    <>
-                      {['active', 'suspended'].includes(person.status) && <button
-                        onClick={() => {
-                          setPanel('');
-                          setTarget({
-                            operation: person.status === 'active' ? 'suspended' : 'active',
-                            version: person.version,
-                          });
-                        }}
-                      >
-                        {person.status === 'active' ? 'Suspender acesso' : 'Reativar acesso'}
-                      </button>}
-                      <button
-                        onClick={() => {
-                          setPanel('');
-                          setTarget({ operation: 'revoked', version: person.version });
-                        }}
-                      >
-                        Revogar acesso
-                      </button>
-                    </>
+                <EffectiveAccess person={person} catalog={catalog} />
+                <div className="flex flex-wrap gap-2">
+                  {person.canManage && ['active', 'suspended'].includes(person.status) && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setTarget(undefined);
+                        setPanel(panel === 'grants' ? '' : 'grants');
+                      }}
+                    >
+                      Editar permissões
+                    </Button>
                   )}
-                {me.capabilities.owner && person.role !== 'owner' && person.status === 'active' && (
-                  <button
-                    onClick={() => {
-                      setPanel('');
-                      setTarget({ operation: 'transfer', version: person.version });
-                    }}
-                  >
-                    Propor transferência de titularidade
-                  </button>
-                )}
-              </div>
-            </section>
-            {panel === 'grants' && (
-              <GrantForm person={person} catalog={delegableCatalog(catalog, me)} onSaved={updated} />
-            )}
-            {panel === 'mandate' && <MandateForm person={person} catalog={catalog} onSaved={updated} />}
-            {target && (
-              <section className="adm-card">
-                <h2>
-                  {
-                    {
-                      active: 'Revisar reativação',
-                      revoked: 'Revogar vínculo',
-                      suspended: 'Suspender vínculo',
-                      transfer: 'Transferir titularidade',
-                    }[target.operation]
-                  }
-                </h2>
-                <p>
-                  {
-                    {
-                      active: 'Ao reativar, a pessoa poderá usar estas permissões:',
-                      suspended: 'A próxima operação protegida será bloqueada.',
-                      revoked: 'A revogação encerra as concessões. Um retorno exigirá novo convite.',
-                      transfer:
-                        'O destinatário deverá aceitar a titularidade. A proposta e o aceite exigem login recente.',
-                    }[target.operation]
-                  }
-                </p>
-                {target.operation === 'active' && <AccessSummary catalog={catalog} grants={person.grants} />}
-                <p>
-                  <strong>{person.email}</strong>
-                </p>
-                <ErrorNotice error={error} />
-                <div className="adm-toolbar">
-                  <button
-                    className="adm-primary"
-                    disabled={pending}
-                    onClick={() =>
-                      void run(
-                        target.operation === 'transfer' ? 'transfer.propose' : 'user.status',
-                        target.operation === 'transfer'
-                          ? { userId: id }
-                          : { userId: id, version: target.version, status: target.operation, reviewed: true },
-                        updated,
-                      )
-                    }
-                  >
-                    Confirmar
-                  </button>
-                  <button disabled={pending} onClick={() => setTarget(undefined)}>
-                    Cancelar
-                  </button>
+                  {me.capabilities.owner && person.role !== 'owner' && person.status === 'active' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setTarget(undefined);
+                        setPanel(panel === 'mandate' ? '' : 'mandate');
+                      }}
+                    >
+                      Editar mandato
+                    </Button>
+                  )}
+                  {person.canManage &&
+                    person.role !== 'owner' &&
+                    person.id !== me.id &&
+                    person.status !== 'revoked' && (
+                      <>
+                        {['active', 'suspended'].includes(person.status) && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setPanel('');
+                              setTarget({
+                                operation: person.status === 'active' ? 'suspended' : 'active',
+                                version: person.version,
+                              });
+                            }}
+                          >
+                            {person.status === 'active' ? 'Suspender acesso' : 'Reativar acesso'}
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => {
+                            setPanel('');
+                            setTarget({ operation: 'revoked', version: person.version });
+                          }}
+                        >
+                          Revogar acesso
+                        </Button>
+                      </>
+                    )}
+                  {me.capabilities.owner && person.role !== 'owner' && person.status === 'active' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setPanel('');
+                        setTarget({ operation: 'transfer', version: person.version });
+                      }}
+                    >
+                      Propor transferência de titularidade
+                    </Button>
+                  )}
                 </div>
               </section>
-            )}
-          </>
-        )}
+              {panel === 'grants' && (
+                <GrantForm person={person} catalog={delegableCatalog(catalog, me)} onSaved={updated} />
+              )}
+              {panel === 'mandate' && <MandateForm person={person} catalog={catalog} onSaved={updated} />}
+              <ConfirmDialog
+                open={Boolean(target)}
+                onOpenChange={(open) => {
+                  if (!open && !pending) setTarget(undefined);
+                }}
+                title={alvo?.titulo ?? 'Confirmar operação'}
+                description={
+                  <span className="grid gap-1.5">
+                    <span>{alvo?.texto}</span>
+                    <span className="font-medium text-foreground">{person.email}</span>
+                    {operacao === 'active' && (
+                      <span>Permissões mantidas: {permissoes || 'nenhuma'}.</span>
+                    )}
+                    {error && (
+                      <span role="alert" className="font-medium text-destructive">
+                        {error}
+                      </span>
+                    )}
+                  </span>
+                }
+                confirmLabel="Confirmar"
+                cancelLabel="Cancelar"
+                tone={operacao === 'revoked' ? 'destructive' : 'default'}
+                loading={pending}
+                onConfirm={() => {
+                  if (!target) return;
+                  void run(
+                    target.operation === 'transfer' ? 'transfer.propose' : 'user.status',
+                    target.operation === 'transfer'
+                      ? { userId: id }
+                      : { userId: id, version: target.version, status: target.operation, reviewed: true },
+                    updated,
+                  );
+                }}
+              />
+            </div>
+          );
+        }}
       </QueryView>
-    </>
+    </div>
   );
 }
 
@@ -421,6 +492,7 @@ export function People({
   const [profileId, setProfile] = useState('');
   const [cursor, setCursor] = useState('');
   const [selected, setSelected] = useState('');
+  const compacta = useCompactViewport();
   const query = useQuery<Page<Person>>(
     'users.list',
     {
@@ -446,90 +518,174 @@ export function People({
         }}
       />
     );
+
+  const colunas: DataTableColumn<Person>[] = [
+    {
+      id: 'pessoa',
+      header: 'Pessoa',
+      kind: 'text',
+      value: (p) => `${p.name} ${p.email}`,
+      cell: (p) => (
+        <div className="grid gap-0.5">
+          <span className="break-words text-sm font-medium text-foreground">{p.name || p.email}</span>
+          {p.name && p.name !== p.email && (
+            <span className="break-words text-xs text-muted-foreground">{p.email}</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: 'situacao',
+      header: 'Situação',
+      kind: 'badge',
+      value: (p) => states[p.status] ?? p.status,
+      cell: (p) => <EstadoBadge estado={p.status} />,
+    },
+    {
+      id: 'acoes',
+      header: '',
+      kind: 'actions',
+      cell: (p) => (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 px-2 text-xs"
+          aria-label={`Abrir ficha de ${p.email}`}
+          onClick={() => setSelected(p.id)}
+        >
+          Abrir ficha
+        </Button>
+      ),
+    },
+  ];
+
+  const colunasCelular: DataTableColumn<Person>[] = [
+    {
+      id: 'pessoa',
+      header: 'Pessoa',
+      kind: 'text',
+      value: (p) => `${p.name} ${p.email}`,
+      cell: (p) => (
+        <div className="grid gap-1">
+          <span className="break-words text-sm font-medium text-foreground">{p.name || p.email}</span>
+          {p.name && p.name !== p.email && (
+            <span className="break-words text-xs text-muted-foreground">{p.email}</span>
+          )}
+          <EstadoBadge estado={p.status} />
+        </div>
+      ),
+    },
+    {
+      id: 'acoes',
+      header: '',
+      kind: 'actions',
+      width: 56,
+      cell: (p) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={`Ações de ${p.email}`}
+            >
+              <MoreVertical className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setSelected(p.id)}>Abrir ficha</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
+
   return (
-    <>
-      <header className="adm-heading">
-        <h2>Usuários</h2>
+    <div className="grid min-w-0 gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 className="text-xl font-semibold tracking-tight text-foreground">Usuários</h2>
         {me.capabilities.invite && (
-          <button className="adm-primary" onClick={onInvite}>
+          <Button type="button" onClick={onInvite}>
             Adicionar usuário
-          </button>
+          </Button>
         )}
-      </header>
-      <div className="adm-toolbar">
-        <label>
-          Buscar usuários
-          <input
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Buscar usuários">
+          <Input
             type="search"
             placeholder="Nome ou e-mail"
             value={search}
+            className="h-9"
             onChange={(e) => {
               setSearch(e.target.value);
               setCursor('');
             }}
           />
-        </label>
-        <label>
-          Situação
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setCursor('');
-            }}
-          >
-            <option value="">Todas</option>
+        </Field>
+        <Select
+          value={status || 'todas'}
+          onValueChange={(valor) => {
+            setStatus(valor === 'todas' ? '' : valor);
+            setCursor('');
+          }}
+        >
+          <Field label="Situação">
+            <SelectTrigger className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+          </Field>
+          <SelectContent>
+            <SelectItem value="todas">Todas</SelectItem>
             {['active', 'pending', 'suspended', 'revoked'].map((s) => (
-              <option key={s} value={s}>
+              <SelectItem key={s} value={s}>
                 {states[s]}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </label>
-        <label>
-          Perfil
-          <select
-            value={profileId}
-            onChange={(e) => {
-              setProfile(e.target.value);
-              setCursor('');
-            }}
-          >
-            <option value="">Todos</option>
+          </SelectContent>
+        </Select>
+        <Select
+          value={profileId || 'todos'}
+          onValueChange={(valor) => {
+            setProfile(valor === 'todos' ? '' : valor);
+            setCursor('');
+          }}
+        >
+          <Field label="Perfil">
+            <SelectTrigger className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+          </Field>
+          <SelectContent>
+            <SelectItem value="todos">Todos</SelectItem>
             {catalog.profiles.map((p) => (
-              <option value={p.id} key={p.id}>
+              <SelectItem key={p.id} value={p.id}>
                 {p.name}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </label>
+          </SelectContent>
+        </Select>
       </div>
       <QueryView query={query}>
         {(page) => (
-          <>
-            <p className="adm-muted">{page.total} vínculo(s) encontrado(s)</p>
-            {page.items.length ? (
-              <ul className="adm-directory">
-                {page.items.map((p) => (
-                  <li key={p.id}>
-                    <div>
-                      <strong>{p.name || p.email}</strong>
-                      {p.name && p.name !== p.email && <small>{p.email}</small>}
-                    </div>
-                    <span className="adm-tag">{states[p.status]}</span>
-                    <button aria-label={'Abrir ficha de ' + p.email} onClick={() => setSelected(p.id)}>
-                      Abrir ficha
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="adm-empty">Nenhum usuário encontrado.</p>
-            )}
+          <div className={SECAO}>
+            <p className="text-xs text-muted-foreground">{page.total} vínculo(s) encontrado(s)</p>
+            <DataTable
+              data={page.items}
+              columns={compacta ? colunasCelular : colunas}
+              rowId={(p) => p.id}
+              caption="Usuários"
+              emptyTitle="Nenhum usuário encontrado."
+              emptyDescription="Ajuste a busca ou os filtros de situação e perfil."
+              densityToggle={false}
+              pageSize={false}
+            />
             <Pager cursor={cursor} next={page.nextCursor} change={setCursor} />
-          </>
+          </div>
         )}
       </QueryView>
-    </>
+    </div>
   );
 }
