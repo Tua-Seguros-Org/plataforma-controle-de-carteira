@@ -29,7 +29,7 @@ export async function accessContext(request: Request, url: string | undefined, a
     if (!result.ok) return reply(503, { error: 'unavailable' })
     const rows = await result.json()
     if (Array.isArray(rows) && rows.length === 0) return reply(403, { error: 'no_active_membership' })
-    if (!Array.isArray(rows) || rows.length !== 1 || !['owner', 'member'].includes(rows[0]?.management_role)) return reply(503, { error: 'unavailable' })
+    if (!Array.isArray(rows) || rows.length !== 1 || !['owner', 'member', 'admin'].includes(rows[0]?.management_role)) return reply(503, { error: 'unavailable' })
     return reply(200, { organization: 'tua', userId: id, role: rows[0].management_role })
   } catch {
     return reply(503, { error: 'unavailable' })

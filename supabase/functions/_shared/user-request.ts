@@ -51,4 +51,5 @@ export async function verifyUser(authorization: string, anonKey: string, send: t
     typeof identity.id !== 'string' || !uuid.test(identity.id) ||
     identity.is_anonymous === true
   ) throw failure(401, 'unauthenticated')
+  return identity as { id: string; email?: string }
 }

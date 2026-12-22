@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BriefcaseBusiness, CalendarClock, KeyRound, LogOut, ScrollText, Settings2 } from 'lucide-react';
+import { BriefcaseBusiness, CalendarClock, KeyRound, LogOut, ScrollText, Settings2, UserPlus } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { signOut, useAuth } from '@/features/auth';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { AccessSettings, SettingsHome } from '@/features/configuracoes/Settings'
 import { PortaisPage } from '@/features/portais/PortaisPage';
 import { D10Page } from '@/features/d10/D10Page';
 import { LogsPage } from '@/features/eventos/LogsPage';
+import { PessoasPage } from '@/features/pessoas/PessoasPage';
 import { accessUrl, isAccessTab } from '@/features/configuracoes/navigation';
 import type { Catalog, Detail } from '@/features/usuarios/model';
 import { useQuery } from '@/features/usuarios/operations';
@@ -27,8 +28,9 @@ export function PlatformPage({ role }: { role: EntryRole }) {
   const portais = section === 'portais';
   const d10 = section === 'd10';
   const logs = section === 'logs';
+  const pessoas = section === 'pessoas';
   const me = useQuery<Detail>('me');
-  const catalog = useQuery<Catalog>('catalog', {}, Boolean(me.data) && ((settings && accesses) || (!settings && !portais && !d10 && !logs)), String(me.data?.version));
+  const catalog = useQuery<Catalog>('catalog', {}, Boolean(me.data) && ((settings && accesses) || (!settings && !portais && !d10 && !logs && !pessoas)), String(me.data?.version));
 
   if (isAccessTab(section)) {
     return <Navigate replace to={accessUrl(section, section === 'convites' && params.has('adicionar'))} />;
@@ -44,23 +46,24 @@ export function PlatformPage({ role }: { role: EntryRole }) {
     <aside className="tua-platform-sidebar" aria-label="Plataforma Tua">
       <div className="tua-platform-brand"><div className="access-brand">Tua Seguros</div></div>
       <nav className="adm-navigation" aria-label="Seções da plataforma">
-        <Link to="?secao=carteiras" aria-current={!settings && !portais && !d10 && !logs ? 'page' : undefined}><BriefcaseBusiness size={18} aria-hidden="true"/>Carteiras</Link>
+        <Link to="?secao=carteiras" aria-current={!settings && !portais && !d10 && !logs && !pessoas ? 'page' : undefined}><BriefcaseBusiness size={18} aria-hidden="true"/>Carteiras</Link>
         <Link to="?secao=d10" aria-current={d10 ? 'page' : undefined}><CalendarClock size={18} aria-hidden="true"/>D-10</Link>
         <Link to="?secao=portais" aria-current={portais ? 'page' : undefined}><KeyRound size={18} aria-hidden="true"/>Acessos aos portais</Link>
         <Link to="?secao=logs" aria-current={logs ? 'page' : undefined}><ScrollText size={18} aria-hidden="true"/>Logs</Link>
+        <Link to="?secao=pessoas" aria-current={pessoas ? 'page' : undefined}><UserPlus size={18} aria-hidden="true"/>Pessoas</Link>
         <Link to="?secao=configuracoes" aria-current={settings ? 'page' : undefined}><Settings2 size={18} aria-hidden="true"/>Configurações</Link>
       </nav>
       <div className="tua-platform-account">
         <div className="account-identity">
           <span>{user.email}</span>
-          <small>{(me.data?.role ?? role) === 'owner' ? 'Admin master' : 'Membro'}</small>
+          <small>{(me.data?.role ?? role) === 'owner' ? 'Admin master' : (me.data?.role ?? role) === 'admin' ? 'Admin' : 'Membro'}</small>
         </div>
         <Button className="tua-platform-exit" variant="ghost" onClick={() => void leave()}><LogOut size={16} aria-hidden="true"/> Sair da plataforma</Button>
         {logoutError && <p role="alert">{logoutError}</p>}
       </div>
     </aside>
     <main className="tua-platform-main adm-main" aria-label="Área principal">
-      {portais ? <PortaisPage/> : d10 ? <D10Page/> : logs ? <LogsPage/> : settings && !accesses ? <SettingsHome directory={me.data?.capabilities.directory}/> :
+      {portais ? <PortaisPage/> : d10 ? <D10Page/> : logs ? <LogsPage/> : pessoas ? <PessoasPage/> : settings && !accesses ? <SettingsHome directory={me.data?.capabilities.directory}/> :
         <QueryView query={me}>{person => <QueryView query={catalog}>{records => accesses
           ? <AccessSettings person={person} catalog={records} refreshMe={me.refresh} refreshCatalog={catalog.refresh} />
           : <Portfolios me={person} catalog={records} refreshCatalog={catalog.refresh}/>
