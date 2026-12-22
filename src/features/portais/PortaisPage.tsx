@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { portaisCall, SITUACOES, type Acesso, type HistoricoItem, type PortalUrl } from './api';
+import { PageHeader } from '@/components/tua/PageHeader';
+import { Button } from '@/components/ui/button';
 import './portais.css';
 
 type Rascunho = {
@@ -169,26 +171,21 @@ export function PortaisPage() {
 
   return (
     <section className="portais" aria-labelledby="portais-titulo">
-      <header className="portais-head">
-        <div>
-          <p className="portais-kicker">Operação D-10 · credenciais</p>
-          <h1 id="portais-titulo">Acessos aos portais</h1>
-          <p className="portais-sub">
-            Credenciais das operadoras usadas na conferência. Edição direto na plataforma; o login é validado pelo
-            worker.
-          </p>
-        </div>
-        <div className="portais-head-acao">
-          <button
+      <PageHeader
+        titleId="portais-titulo"
+        kicker="Operação D-10 · credenciais"
+        title="Acessos aos portais"
+        description="Credenciais das operadoras usadas na conferência. Edição direto na plataforma; o login é validado pelo worker."
+        actions={
+          <Button
             type="button"
-            className="portais-galt"
             disabled={enviando || total === 0 || confirmados === total}
             onClick={() => void enviarGalt()}
           >
             {enviando ? 'Enviando…' : 'Enviar pendências para o Galt'}
-          </button>
-        </div>
-      </header>
+          </Button>
+        }
+      />
 
       <div className="portais-kpis">
         <article className="portais-kpi">

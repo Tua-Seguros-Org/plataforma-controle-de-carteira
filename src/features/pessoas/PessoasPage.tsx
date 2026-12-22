@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { portaisCall } from '@/features/portais/api';
+import { PageHeader } from '@/components/tua/PageHeader';
 import './pessoas.css';
 
 type Pessoa = {
@@ -61,11 +62,12 @@ export function PessoasPage() {
 
   return (
     <section className="pessoas" aria-labelledby="pessoas-titulo">
-      <header className="pessoas-head">
-        <p className="pessoas-kicker">Acesso à plataforma</p>
-        <h1 id="pessoas-titulo">Pessoas</h1>
-        <p className="pessoas-sub">Quem entra na plataforma. Tudo aqui é Admin (sem permissões finas por enquanto).</p>
-      </header>
+      <PageHeader
+        titleId="pessoas-titulo"
+        kicker="Acesso à plataforma"
+        title="Pessoas"
+        description="Quem entra na plataforma. Tudo aqui é Admin (sem permissões finas por enquanto)."
+      />
 
       <form className="pessoas-form" onSubmit={(e) => void adicionar(e)}>
         <label>

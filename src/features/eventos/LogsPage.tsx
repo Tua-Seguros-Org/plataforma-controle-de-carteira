@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { portaisCall } from '@/features/portais/api';
+import { PageHeader } from '@/components/tua/PageHeader';
 import './logs.css';
 
 type Evento = {
@@ -98,15 +99,12 @@ export function LogsPage() {
 
   return (
     <section className="logs" aria-labelledby="logs-titulo">
-      <header className="logs-head">
-        <div>
-          <p className="logs-kicker">Atividade · acessos aos portais</p>
-          <h1 id="logs-titulo">Logs da aplicação</h1>
-          <p className="logs-sub">
-            O que aconteceu na plataforma: quem logou em qual perfil, o que foi editado e o que entrou por importação.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        titleId="logs-titulo"
+        kicker="Atividade · acessos aos portais"
+        title="Logs da aplicação"
+        description="O que aconteceu na plataforma: quem logou em qual perfil, o que foi editado e o que entrou por importação."
+      />
 
       <div className="logs-filtros">
         <label>

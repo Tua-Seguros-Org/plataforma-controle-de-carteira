@@ -8,6 +8,8 @@ import {
   type D10Resumo,
 } from './api';
 import { SITUACOES } from '@/features/portais/api';
+import { PageHeader } from '@/components/tua/PageHeader';
+import { Button } from '@/components/ui/button';
 import './d10.css';
 
 function hora(valor: string | null) {
@@ -191,22 +193,24 @@ export function D10Page() {
 
   return (
     <section className="d10" aria-labelledby="d10-titulo">
-      <header className="d10-head">
-        <div>
-          <p className="d10-kicker">Operação D-10 · vencimentos</p>
-          <h1 id="d10-titulo">Vencimentos D-10</h1>
-          <p className="d10-sub">
-            Entram os contratos ativos cuja próxima fatura vence em até <strong>10 dias</strong> (de hoje até hoje+10, no
-            fuso de São Paulo). O pré-filtro usa o dia de vencimento do contrato (<code>due_day</code>) e a confirmação
-            vem da apólice (<code>pending_invoices[].due_date</code>). Fonte: API do Moltrio.
-          </p>
-        </div>
-        <div className="d10-acoes-topo">
-          <button type="button" className="d10-botao" onClick={() => void rodar()} disabled={ocupado || emAndamento}>
+      <PageHeader
+        titleId="d10-titulo"
+        kicker="Operação D-10 · vencimentos"
+        title="Vencimentos D-10"
+        description={
+          <>
+            Entram os contratos ativos cuja próxima fatura vence em até <strong>10 dias</strong> (de hoje até
+            hoje+10, no fuso de São Paulo). O pré-filtro usa o dia de vencimento do contrato (
+            <code>due_day</code>) e a confirmação vem da apólice (<code>pending_invoices[].due_date</code>).
+            Fonte: API do Moltrio.
+          </>
+        }
+        actions={
+          <Button type="button" onClick={() => void rodar()} disabled={ocupado || emAndamento}>
             {emAndamento ? 'Rodando…' : 'Rodar D-10 agora'}
-          </button>
-        </div>
-      </header>
+          </Button>
+        }
+      />
 
       {erro && (
         <div className="adm-error" role="alert">
