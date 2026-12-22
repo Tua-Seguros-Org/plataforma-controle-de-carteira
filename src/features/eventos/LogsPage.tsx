@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { portaisCall } from '@/features/portais/api';
-import { PageHeader } from '@/components/tua/PageHeader';
-import './logs.css';
+import { DataTable, ErrorState, Field, PageHeader, StatusBadge, useCompactViewport, type DataTableColumn, type StatusTone } from '@/components/tua';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Evento = {
   em: string;
@@ -18,6 +19,11 @@ type Evento = {
 };
 
 type Tom = 'ok' | 'alerta' | 'erro' | 'info';
+
+const TOM: Record<Tom, StatusTone> = { ok: 'ok', alerta: 'warn', erro: 'bad', info: 'info' };
+
+/** O `table { min-width: 865px }` legado de globals.css não vale para as tabelas do kit. */
+const TABELA_AJUSTADA = '[&_table]:min-w-0 [&_td]:whitespace-normal [&_th]:whitespace-normal';
 
 function horaEvento(valor: string) {
   const d = new Date(valor);
@@ -67,20 +73,23 @@ const TIPOS = [
   { id: 'login', label: 'Login' },
   { id: 'edicao', label: 'Edições e pedidos' },
   { id: 'sistema', label: 'Importação' },
-  { id: '', label: 'Tudo' },
+  { id: 'tudo', label: 'Tudo' },
 ] as const;
+
+type Linha = Evento & { texto: string; detalhe: string; tom: Tom; rotulo: string };
 
 export function LogsPage() {
   const [eventos, setEventos] = useState<Evento[] | null>(null);
   const [tipo, setTipo] = useState<string>('login');
   const [busca, setBusca] = useState('');
   const [erro, setErro] = useState('');
+  const compacta = useCompactViewport();
 
   const carregar = useCallback(async () => {
     setErro('');
     try {
       const lista = await portaisCall<Evento[]>('eventos', {
-        tipo: tipo || undefined,
+        tipo: tipo === 'tudo' ? undefined : tipo || undefined,
         busca: busca.trim() || undefined,
         limite: 300,
       });
@@ -95,10 +104,68 @@ export function LogsPage() {
     return () => window.clearTimeout(t);
   }, [carregar]);
 
-  const linhas = useMemo(() => (eventos ?? []).map((e) => ({ e, ...descrever(e) })), [eventos]);
+  const linhas = useMemo<Linha[]>(
+    () => (eventos ?? []).map((e) => ({ ...e, ...descrever(e) })),
+    [eventos],
+  );
+
+  const celulaEvento = (l: Linha) => (
+    <div className="grid gap-0.5 [overflow-wrap:anywhere]">
+      <span className="text-foreground">{l.texto}</span>
+      {l.detalhe && <span className="text-xs text-muted-foreground">{l.detalhe}</span>}
+    </div>
+  );
+
+  const celulaTipo = (l: Linha) => (
+    <StatusBadge tone={TOM[l.tom] ?? 'info'} dot>
+      {l.rotulo}
+    </StatusBadge>
+  );
+
+  const colunasDesktop: DataTableColumn<Linha>[] = [
+    {
+      id: 'quando',
+      header: 'Quando',
+      kind: 'date',
+      value: (l) => l.em,
+      cell: (l) => <span className="whitespace-nowrap tabular-nums">{horaEvento(l.em)}</span>,
+    },
+    {
+      id: 'tipo',
+      header: 'Tipo',
+      kind: 'badge',
+      value: (l) => l.rotulo,
+      cell: celulaTipo,
+    },
+    {
+      id: 'evento',
+      header: 'Evento',
+      kind: 'text',
+      value: (l) => l.texto,
+      cell: celulaEvento,
+    },
+  ];
+
+  const colunasCelular: DataTableColumn<Linha>[] = [
+    {
+      id: 'evento',
+      header: 'Evento',
+      kind: 'text',
+      value: (l) => l.texto,
+      cell: (l) => (
+        <div className="grid gap-1 [overflow-wrap:anywhere]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {celulaTipo(l)}
+            <span className="text-[11px] text-muted-foreground tabular-nums">{horaEvento(l.em)}</span>
+          </div>
+          {celulaEvento(l)}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <section className="logs" aria-labelledby="logs-titulo">
+    <section className="grid min-w-0 gap-4" aria-labelledby="logs-titulo">
       <PageHeader
         titleId="logs-titulo"
         kicker="Atividade · acessos aos portais"
@@ -106,52 +173,45 @@ export function LogsPage() {
         description="O que aconteceu na plataforma: quem logou em qual perfil, o que foi editado e o que entrou por importação."
       />
 
-      <div className="logs-filtros">
-        <label>
-          <span>Tipo</span>
-          <select value={tipo} onChange={(ev) => setTipo(ev.target.value)}>
+      <div className="flex flex-wrap items-end gap-3">
+        <Select value={tipo} onValueChange={setTipo}>
+          <Field label="Tipo" className="w-full sm:w-[220px]">
+            <SelectTrigger className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+          </Field>
+          <SelectContent>
             {TIPOS.map((t) => (
-              <option key={t.id} value={t.id}>
+              <SelectItem key={t.id} value={t.id}>
                 {t.label}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </label>
-        <label className="logs-busca">
-          <span>Buscar</span>
-          <input
+          </SelectContent>
+        </Select>
+        <Field label="Buscar" className="min-w-[200px] flex-1 basis-[260px]">
+          <Input
             type="search"
             placeholder="Perfil, portal ou cliente"
             value={busca}
+            className="h-9"
             onChange={(ev) => setBusca(ev.target.value)}
           />
-        </label>
+        </Field>
       </div>
 
-      {erro && (
-        <div className="adm-error" role="alert">
-          <p>{erro}</p>
-        </div>
-      )}
+      {erro && <ErrorState error={erro} onRetry={() => void carregar()} />}
 
-      {eventos === null ? (
-        <p className="logs-muted">Carregando os logs…</p>
-      ) : linhas.length === 0 ? (
-        <p className="logs-vazio">Nenhum evento encontrado nesse filtro.</p>
-      ) : (
-        <ol className="logs-feed" aria-live="polite">
-          {linhas.map(({ e, texto, detalhe, tom, rotulo }, i) => (
-            <li key={`${e.em}-${i}`} className={`logs-item logs-${tom}`}>
-              <time>{horaEvento(e.em)}</time>
-              <span className="logs-tag">{rotulo}</span>
-              <span className="logs-texto">
-                {texto}
-                {detalhe && <small>{detalhe}</small>}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <DataTable
+        data={linhas}
+        columns={compacta ? colunasCelular : colunasDesktop}
+        rowId={(l, i) => `${l.em}-${i}`}
+        loading={eventos === null && !erro}
+        emptyTitle="Nenhum evento encontrado nesse filtro"
+        emptyDescription="Troque o tipo de evento ou limpe a busca para ver mais registros."
+        pageSize={25}
+        footerNote="últimos 300 eventos"
+        className={TABELA_AJUSTADA}
+      />
     </section>
   );
 }
