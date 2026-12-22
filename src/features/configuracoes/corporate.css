@@ -23,3 +23,6 @@
 .settings-connection { font-size: 0.82rem; margin-top: 1rem; }
 .settings-access .settings-tabs button { height: 38px; font-size: 0.86rem; }
 .settings-panel[data-state=active] { margin-top: 1.1rem; }
+
+.tua-platform-brand { display: flex; align-items: center; padding: 2px 4px; }
+.tua-platform-brand .tua-logo { height: 30px; width: auto; max-width: 100%; display: block; }

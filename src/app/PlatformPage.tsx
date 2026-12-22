@@ -44,7 +44,7 @@ export function PlatformPage({ role }: { role: EntryRole }) {
 
   return <div className="tua-platform">
     <aside className="tua-platform-sidebar" aria-label="Plataforma Tua">
-      <div className="tua-platform-brand"><div className="access-brand">Tua Seguros</div></div>
+      <div className="tua-platform-brand"><img className="tua-logo" src="/tua-logo.png" alt="Tua Seguros" /></div>
       <nav className="adm-navigation" aria-label="Seções da plataforma">
         <Link to="?secao=carteiras" aria-current={!settings && !portais && !d10 && !logs && !pessoas ? 'page' : undefined}><BriefcaseBusiness size={18} aria-hidden="true"/>Carteiras</Link>
         <Link to="?secao=d10" aria-current={d10 ? 'page' : undefined}><CalendarClock size={18} aria-hidden="true"/>D-10</Link>
