@@ -37,20 +37,20 @@ export function LoginPage() {
 
   return <div className="access-root">
     <section className="access-brand-panel" aria-label="Tua Seguros">
-      <header className="access-brand">Tua Seguros</header>
+      <header className="access-brand"><img className="access-logo" src="/tua-logo.png" alt="Tua Seguros" /></header>
       <svg className="access-graphic" viewBox="0 0 640 540" aria-hidden="true" fill="none">
         <defs><linearGradient id="access-lines" x1="60" y1="20" x2="620" y2="510" gradientUnits="userSpaceOnUse"><stop stopColor="#61ce70" stopOpacity=".75"/><stop offset="1" stopColor="#61ce70" stopOpacity=".08"/></linearGradient></defs>
         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => <rect key={i} x={137 + i * 13} y={46 + i * 13} width={365 - i * 26} height={365 - i * 26} rx="32" transform="rotate(32 319.5 228.5)" stroke="url(#access-lines)"/>)}
         <circle cx="481" cy="327" r="5" fill="#93e3a0"/><circle cx="233" cy="82" r="4" fill="#93e3a0"/>
       </svg>
-      <div className="access-intro my-auto"><span className="access-overline"><i/> TUA SEGUROS</span><p className="access-display">Plataforma<br/><em>Tua</em></p><p>Ambiente interno da Tua Seguros.</p></div>
+      <div className="access-intro my-auto"><span className="access-overline"><i/> PLATAFORMA TUA</span><p className="access-display">Faturamento e portais<br/><em>em um só lugar</em></p><p>Contratos, D-10 e credenciais das operadoras — ambiente interno da Tua Seguros.</p></div>
     </section>
     <main className="access-main">
       <div className="access-topline"><LockKeyhole size={14} aria-hidden="true"/> ACESSO RESTRITO</div>
       <div className="access-content">
         <div className="access-login-icon"><KeyRound size={24} aria-hidden="true"/></div>
-        <h1>{recovering ? 'Recuperar senha' : 'Bem-vindo à Plataforma Tua'}</h1>
-        <p>{recovering ? 'Informe seu e-mail para receber as instruções.' : 'Entre com seu e-mail e senha da Tua Seguros.'}</p>
+        <h1>{recovering ? 'Recuperar senha' : 'Entrar na plataforma'}</h1>
+        <p>{recovering ? 'Informe seu e-mail para receber as instruções.' : 'Use seu e-mail e senha da Tua Seguros.'}</p>
         {notice && <p role="status" className="access-feedback">{notice}</p>}
         {error && <p className="access-feedback access-error" role="alert">{error}</p>}
         <form className="access-form" onSubmit={event => void signIn(event)}>
