@@ -233,11 +233,11 @@ export function PortaisPage() {
   );
 
   const celulaLogin = (a: Acesso) => (
-    <div className="grid justify-items-start gap-1">
+    <div className="grid justify-items-start gap-1 [overflow-wrap:anywhere]">
       <StatusBadge tone={TOM_LOGIN[a.situacaoLogin] ?? 'neutral'} dot className="max-w-full whitespace-normal text-left">
         {rotuloSituacao(a.situacaoLogin)}
       </StatusBadge>
-      {a.detalheLogin && <span className="break-words text-xs text-muted-foreground">{a.detalheLogin}</span>}
+      {a.detalheLogin && <span className="text-xs text-muted-foreground">{a.detalheLogin}</span>}
       {a.testePedidoEm && (
         <span className="text-[11px] text-muted-foreground">teste pedido {dataCurta(a.testePedidoEm)}</span>
       )}
