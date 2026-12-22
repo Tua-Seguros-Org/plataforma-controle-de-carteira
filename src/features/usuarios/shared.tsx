@@ -1,7 +1,18 @@
-import { useState, type ReactNode } from 'react';
-import { ErrorState, PageSkeleton } from '@/components/tua';
+import { useId, useState, type ReactNode } from 'react';
+import { ErrorState, Field, PageSkeleton, StatusBadge, type StatusTone } from '@/components/tua';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { useQuery } from './operations';
-import { actionNames, grantName, scopeName, summarize, type Catalog, type Grant } from './model';
+import { actionNames, grantName, scopeName, states, summarize, type Catalog, type Grant } from './model';
 
 export function QueryView<T>({
   query,
@@ -10,20 +21,39 @@ export function QueryView<T>({
   query: ReturnType<typeof useQuery<T>>;
   children: (data: T) => ReactNode;
 }) {
-  if (query.error)
-    return <ErrorState error={query.error} onRetry={query.refresh} />;
+  if (query.error) return <ErrorState error={query.error} onRetry={query.refresh} />;
   if (!query.data) return <PageSkeleton />;
   return <>{children(query.data)}</>;
 }
 
+/** Tom do selo por estado de vínculo, convite ou entrega: mesmo significado, mesma cor. */
+const TONS_ESTADO: Record<string, StatusTone> = {
+  active: 'ok',
+  accepted: 'ok',
+  sent: 'ok',
+  pending: 'warn',
+  queued: 'info',
+  sending: 'info',
+  suspended: 'warn',
+  uncertain: 'warn',
+  failed: 'bad',
+  revoked: 'bad',
+  expired: 'neutral',
+  cancelled: 'neutral',
+};
+
+export function EstadoBadge({ estado }: { estado: string }) {
+  return <StatusBadge tone={TONS_ESTADO[estado] ?? 'neutral'}>{states[estado] ?? estado}</StatusBadge>;
+}
+
 export function ErrorNotice({ error }: { error: string }) {
   return error ? (
-    <div className="adm-error" role="alert">
-      <p>{error}</p>
-      <button type="button" onClick={() => window.location.reload()}>
-        Descartar edição e recarregar
-      </button>
-    </div>
+    <ErrorState
+      title="Não foi possível concluir a operação"
+      error={error}
+      onRetry={() => window.location.reload()}
+      retryLabel="Descartar edição e recarregar"
+    />
   ) : null;
 }
 
@@ -38,9 +68,17 @@ export function Pager({
 }) {
   if (!cursor && !next) return null;
   return (
-    <div className="adm-toolbar adm-pagination">
-      {cursor && <button onClick={() => change('')}>Primeira página</button>}
-      {next && <button onClick={() => change(next)}>Próxima página</button>}
+    <div className="flex flex-wrap items-center gap-2">
+      {cursor && (
+        <Button type="button" variant="outline" size="sm" onClick={() => change('')}>
+          Primeira página
+        </Button>
+      )}
+      {next && (
+        <Button type="button" variant="outline" size="sm" onClick={() => change(next)}>
+          Próxima página
+        </Button>
+      )}
     </div>
   );
 }
@@ -56,24 +94,32 @@ export function Checklist<T extends string>({
   value: T[];
   onChange: (items: T[]) => void;
 }) {
+  const baseId = useId();
   return (
-    <fieldset className="adm-choices">
-      <legend>{legend}</legend>
+    <fieldset className="grid min-w-0 gap-2">
+      <legend className="text-xs font-semibold text-foreground">{legend}</legend>
       {options.length ? (
-        options.map((option) => (
-          <label key={option.id}>
-            <input
-              type="checkbox"
-              checked={value.includes(option.id)}
-              onChange={(e) =>
-                onChange(e.target.checked ? [...value, option.id] : value.filter((id) => id !== option.id))
-              }
-            />
-            {option.name}
-          </label>
-        ))
+        <div className="grid gap-1.5 rounded-lg border border-border bg-card p-3 sm:grid-cols-2">
+          {options.map((option, index) => {
+            const id = `${baseId}-${index}`;
+            return (
+              <div key={option.id} className="flex min-w-0 items-center gap-2">
+                <Checkbox
+                  id={id}
+                  checked={value.includes(option.id)}
+                  onCheckedChange={(checked) =>
+                    onChange(checked ? [...value, option.id] : value.filter((item) => item !== option.id))
+                  }
+                />
+                <label htmlFor={id} className="min-w-0 break-words text-sm font-normal text-foreground">
+                  {option.name}
+                </label>
+              </div>
+            );
+          })}
+        </div>
       ) : (
-        <small>Nenhuma opção disponível.</small>
+        <p className="text-xs text-muted-foreground">Nenhuma opção disponível.</p>
       )}
     </fieldset>
   );
@@ -96,64 +142,79 @@ export function GrantsEditor({
     (item) => item.scopeId === scope && (item.action === choice || item.profileId === choice),
   );
   return (
-    <section className="adm-section">
-      <h3>Permissões por carteira</h3>
+    <section className="grid min-w-0 gap-3">
+      <h3 className="text-sm font-semibold text-foreground">Permissões por carteira</h3>
       {value.length > 0 && (
-        <ul className="adm-rows">
+        <ul className="grid gap-2">
           {value.map((grant, i) => (
-            <li key={[grant.scopeId, grant.action || grant.profileId].join(':')}>
-              <span>
+            <li
+              key={[grant.scopeId, grant.action || grant.profileId].join(':')}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm"
+            >
+              <span className="min-w-0 break-words">
                 {scopeName(catalog, grant.scopeId)} · {grantName(catalog, grant)}
               </span>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 aria-label={
                   'Retirar ' + grantName(catalog, grant) + ' de ' + scopeName(catalog, grant.scopeId)
                 }
                 onClick={() => onChange(value.filter((_, idx) => idx !== i))}
               >
                 Retirar
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
-      <div className="adm-toolbar">
-        <label>
-          Carteira
-          <select value={scope} onChange={(e) => setScope(e.target.value)}>
-            <option value="">Selecione</option>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+        <Select value={scope} onValueChange={setScope}>
+          <Field label="Carteira">
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Selecione" />
+            </SelectTrigger>
+          </Field>
+          <SelectContent>
             {catalog.scopes.map((s) => (
-              <option key={s.id} value={s.id}>
+              <SelectItem key={s.id} value={s.id}>
                 {s.name}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </label>
-        <label>
-          Perfil ou ação
-          <select value={choice} onChange={(e) => setChoice(e.target.value)}>
-            <option value="">Selecione</option>
-            <optgroup label="Perfis">
+          </SelectContent>
+        </Select>
+        <Select value={choice} onValueChange={setChoice}>
+          <Field label="Perfil ou ação">
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Selecione" />
+            </SelectTrigger>
+          </Field>
+          <SelectContent>
+            <SelectGroup>
+              <SelectLabel>Perfis</SelectLabel>
               {catalog.profiles
                 .filter((p) => !p.archived)
                 .map((p) => (
-                  <option key={p.id} value={p.id}>
+                  <SelectItem key={p.id} value={p.id}>
                     {p.name}
-                  </option>
+                  </SelectItem>
                 ))}
-            </optgroup>
-            <optgroup label="Ações diretas">
+            </SelectGroup>
+            <SelectGroup>
+              <SelectLabel>Ações diretas</SelectLabel>
               {catalog.actions.map((a) => (
-                <option key={a} value={a}>
+                <SelectItem key={a} value={a}>
                   {actionNames[a]}
-                </option>
+                </SelectItem>
               ))}
-            </optgroup>
-          </select>
-        </label>
-        <button
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <Button
           type="button"
+          variant="outline"
+          className="h-9"
           disabled={!scope || (!profile && !action) || duplicate}
           onClick={() =>
             onChange([
@@ -163,7 +224,7 @@ export function GrantsEditor({
           }
         >
           Incluir permissão
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -172,12 +233,12 @@ export function GrantsEditor({
 export function AccessSummary({ grants, catalog }: { grants: Grant[]; catalog: Catalog }) {
   const entries = summarize(grants, catalog);
   return entries.length ? (
-    <ul className="adm-summary">
+    <ul className="list-disc pl-5 text-sm text-foreground">
       {entries.map((item) => (
         <li key={item}>{item}</li>
       ))}
     </ul>
   ) : (
-    <p className="adm-muted">Sem permissões de carteira.</p>
+    <p className="text-sm text-muted-foreground">Sem permissões de carteira.</p>
   );
 }
