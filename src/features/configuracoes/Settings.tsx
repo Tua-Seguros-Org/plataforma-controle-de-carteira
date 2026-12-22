@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowRight, ChevronRight, ShieldCheck } from 'lucide-react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/tua';
@@ -12,6 +13,7 @@ import { delegableCatalog, type Catalog, type Detail } from '@/features/usuarios
 import { accessUrl, isAccessTab, type AccessTab } from './navigation';
 
 export function SettingsHome({ directory }: { directory?: boolean }) {
+  const [aberto, setAberto] = useState(false);
   return (
     <div className="grid min-w-0 gap-5">
       <PageHeader title="Configurações" titleId="configuracoes-titulo" />
@@ -36,11 +38,16 @@ export function SettingsHome({ directory }: { directory?: boolean }) {
         </span>
         <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
       </Link>
-      <details className="max-w-[45rem] rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+      <details
+        className="max-w-[45rem] rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
+        onToggle={(e) => setAberto(e.currentTarget.open)}
+      >
         <summary className="cursor-pointer font-medium text-foreground">Status da conexão</summary>
-        <div className="mt-3">
-          <SupabaseStatus />
-        </div>
+        {aberto && (
+          <div className="mt-3">
+            <SupabaseStatus />
+          </div>
+        )}
       </details>
     </div>
   );
