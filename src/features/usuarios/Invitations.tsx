@@ -1,7 +1,25 @@
 import { useState } from 'react';
+import { MoreVertical } from 'lucide-react';
+import { toast } from 'sonner';
 import { type Catalog, type Grant, displayDate, states } from './model';
-import { AccessSummary, ErrorNotice, GrantsEditor, Pager, QueryView } from './shared';
+import { AccessSummary, EstadoBadge, ErrorNotice, GrantsEditor, Pager, QueryView } from './shared';
 import { useCommand, useQuery } from './operations';
+import {
+  ConfirmDialog,
+  DataTable,
+  Field,
+  useCompactViewport,
+  type DataTableColumn,
+} from '@/components/tua';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Invitation = {
   id: string;
@@ -17,6 +35,16 @@ type Invitation = {
 type InvitePage = { items: Invitation[]; next_cursor?: string };
 const openStates = ['queued', 'sending', 'sent', 'failed', 'uncertain'];
 const allStates = [...openStates, 'accepted', 'expired', 'cancelled'];
+const PERGUNTAS: Record<string, string> = {
+  cancel: 'Cancelar o convite de ',
+  resend: 'Enviar um novo convite para ',
+  sent: 'Confirmar a entrega para ',
+  failed: 'Confirmar a falha de envio para ',
+};
+const PAINEL =
+  'grid min-w-0 gap-3 rounded-lg border border-border border-l-[3px] border-l-foreground bg-card p-4';
+
+const chave = (i: Invitation) => `${i.id}:${i.generation}`;
 
 function InviteForm({
   catalog,
@@ -35,9 +63,10 @@ function InviteForm({
   const { pending, error, run } = useCommand();
   return (
     <form
-      className="adm-card"
+      className={PAINEL}
       onSubmit={(e) => {
         e.preventDefault();
+        if (!email.trim()) return;
         if (!review) {
           setReview(true);
           return;
@@ -45,63 +74,79 @@ function InviteForm({
         void run('invite.create', { email: email.trim(), proposal: { grants } }, onSaved);
       }}
     >
-      <h2>{review ? 'Revisar convite' : 'Adicionar usuário'}</h2>
+      <h2 className="text-base font-semibold text-foreground">
+        {review ? 'Revisar convite' : 'Adicionar usuário'}
+      </h2>
       {review ? (
         <>
-          <p>
-            Ao aceitar o convite, <strong>{email.trim()}</strong> poderá entrar na plataforma com o acesso
-            abaixo.
+          <p className="text-sm text-foreground">
+            Ao aceitar o convite, <strong className="font-semibold">{email.trim()}</strong> poderá entrar
+            na plataforma com o acesso abaixo.
           </p>
           <AccessSummary grants={grants} catalog={catalog} />
         </>
       ) : (
         <>
-          <label>
-            E-mail do convidado
-            {recipients ? (
-              <select autoFocus required value={email} onChange={(e) => setEmail(e.target.value)}>
-                <option value="">Selecione o destinatário autorizado</option>
+          {recipients ? (
+            <Select value={email} onValueChange={setEmail}>
+              <Field label="E-mail do convidado" className="max-w-[420px]">
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="Selecione o destinatário autorizado" />
+                </SelectTrigger>
+              </Field>
+              <SelectContent>
                 {recipients.map((address) => (
-                  <option key={address}>{address}</option>
+                  <SelectItem key={address} value={address}>
+                    {address}
+                  </SelectItem>
                 ))}
-              </select>
-            ) : (
-              <input
+              </SelectContent>
+            </Select>
+          ) : (
+            <Field label="E-mail do convidado" className="max-w-[420px]">
+              <Input
                 type="email"
                 autoFocus
                 required
                 maxLength={254}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                className="h-9"
               />
-            )}
-          </label>
+            </Field>
+          )}
           <GrantsEditor catalog={catalog} value={grants} onChange={setGrants} />
         </>
       )}
       <ErrorNotice error={error} />
-      <div className="adm-toolbar">
-        <button type="submit" className="adm-primary" disabled={pending}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={pending || !email.trim()}>
           {pending ? 'Enviando…' : review ? 'Enviar convite' : 'Revisar convite'}
-        </button>
-        <button type="button" disabled={pending} onClick={review ? () => setReview(false) : onClose}>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={review ? () => setReview(false) : onClose}
+        >
           {review ? 'Voltar à edição' : 'Fechar'}
-        </button>
+        </Button>
       </div>
     </form>
   );
 }
 
-function InvitationItem({
+function InvitationDetail({
   invite,
   catalog,
   refresh,
+  onClose,
 }: {
   invite: Invitation;
   catalog: Catalog;
   refresh: () => void;
+  onClose: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const [confirm, setConfirm] = useState('');
   const { run, pending, error } = useCommand();
   const canReconcile =
@@ -119,68 +164,82 @@ function InvitationItem({
     );
   }
   return (
-    <article className="adm-card">
-      <div className="adm-between">
-        <div>
-          <h3>{invite.email}</h3>
-          <span className="adm-tag">{states[invite.status] || invite.status}</span>
+    <section className={PAINEL}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="grid min-w-0 gap-1">
+          <h3 className="break-words text-base font-semibold text-foreground">{invite.email}</h3>
+          <EstadoBadge estado={invite.status} />
         </div>
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? 'Fechar detalhes' : 'Ver convite'}
-        </button>
+        <Button type="button" variant="ghost" size="sm" className="border-0" onClick={onClose}>
+          Fechar detalhes
+        </Button>
       </div>
-      {expanded && (
-        <>
-          <p className="adm-muted">
-            Expiração {displayDate(invite.expires_at)} · Última tentativa{' '}
-            {displayDate(invite.last_attempt_at)}
-          </p>
-          <AccessSummary grants={invite.proposal?.grants ?? []} catalog={catalog} />
-          {invite.last_error && <p className="adm-notice">{invite.last_error}</p>}
-          {canReconcile && (
-            <p>Confira o envio no provedor e registre o resultado antes de tentar um novo envio.</p>
-          )}
-          <div className="adm-toolbar">
-            {['queued', 'failed', 'sent', 'expired'].includes(invite.status) && (
-              <button onClick={() => setConfirm('resend')}>Reenviar</button>
-            )}
-            {openStates.includes(invite.status) && (
-              <button onClick={() => setConfirm('cancel')}>Cancelar convite</button>
-            )}
-            {canReconcile && (
-              <>
-                <button onClick={() => setConfirm('sent')}>Registrar envio confirmado</button>
-                <button onClick={() => setConfirm('failed')}>Registrar falha confirmada</button>
-              </>
-            )}
-          </div>
-          {confirm && (
-            <div className="adm-notice">
-              <p>
-                {
-                  {
-                    cancel: 'Cancelar o convite de ',
-                    resend: 'Enviar um novo convite para ',
-                    sent: 'Confirmar a entrega para ',
-                    failed: 'Confirmar a falha de envio para ',
-                  }[confirm]
-                }
-                {invite.email}?
-              </p>
-              <div className="adm-toolbar">
-                <button disabled={pending} onClick={() => void apply()}>
-                  Confirmar
-                </button>
-                <button disabled={pending} onClick={() => setConfirm('')}>
-                  Voltar
-                </button>
-              </div>
-            </div>
-          )}
-          <ErrorNotice error={error} />
-        </>
+      <p className="text-sm text-muted-foreground">
+        Expiração {displayDate(invite.expires_at)} · Última tentativa {displayDate(invite.last_attempt_at)}
+      </p>
+      <AccessSummary grants={invite.proposal?.grants ?? []} catalog={catalog} />
+      {invite.last_error && (
+        <p className="rounded-md border border-[#efdcb2] bg-[#fff2da] px-3 py-2 text-sm text-[#795000]">
+          {invite.last_error}
+        </p>
       )}
-    </article>
+      {canReconcile && (
+        <p className="text-sm text-foreground">
+          Confira o envio no provedor e registre o resultado antes de tentar um novo envio.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {['queued', 'failed', 'sent', 'expired'].includes(invite.status) && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setConfirm('resend')}>
+            Reenviar
+          </Button>
+        )}
+        {openStates.includes(invite.status) && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => setConfirm('cancel')}
+          >
+            Cancelar convite
+          </Button>
+        )}
+        {canReconcile && (
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={() => setConfirm('sent')}>
+              Registrar envio confirmado
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setConfirm('failed')}>
+              Registrar falha confirmada
+            </Button>
+          </>
+        )}
+      </div>
+      <ErrorNotice error={error} />
+      <ConfirmDialog
+        open={Boolean(confirm)}
+        onOpenChange={(open) => {
+          if (!open && !pending) setConfirm('');
+        }}
+        title={`${PERGUNTAS[confirm] ?? ''}${invite.email}?`}
+        description={
+          error ? (
+            <span role="alert" className="font-medium text-destructive">
+              {error}
+            </span>
+          ) : undefined
+        }
+        confirmLabel="Confirmar"
+        cancelLabel="Voltar"
+        tone={confirm === 'cancel' ? 'destructive' : 'default'}
+        loading={pending}
+        onConfirm={() => {
+          if (!confirm) return;
+          void apply();
+        }}
+      />
+    </section>
   );
 }
 
@@ -198,34 +257,131 @@ export function Invitations({
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [cursor, setCursor] = useState('');
-  const [notice, setNotice] = useState('');
+  const [aberta, setAberta] = useState('');
+  const compacta = useCompactViewport();
   const query = useQuery<InvitePage>('invite.list', {
     ...(search && { search }),
     ...(status && { status }),
     ...(cursor && { cursor }),
     limit: 20,
   });
+
+  function alternar(item: Invitation) {
+    setAberta(aberta === chave(item) ? '' : chave(item));
+  }
+
+  const colunas: DataTableColumn<Invitation>[] = [
+    {
+      id: 'email',
+      header: 'E-mail',
+      kind: 'text',
+      value: (i) => i.email,
+      cell: (i) => <span className="break-words text-sm font-medium text-foreground">{i.email}</span>,
+    },
+    {
+      id: 'situacao',
+      header: 'Situação',
+      kind: 'badge',
+      value: (i) => states[i.status] ?? i.status,
+      cell: (i) => <EstadoBadge estado={i.status} />,
+    },
+    {
+      id: 'expira',
+      header: 'Expira em',
+      kind: 'text',
+      value: (i) => i.expires_at,
+      cell: (i) => (
+        <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+          {displayDate(i.expires_at)}
+        </span>
+      ),
+    },
+    {
+      id: 'criado',
+      header: 'Criado em',
+      kind: 'text',
+      value: (i) => i.created_at,
+      cell: (i) => (
+        <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+          {displayDate(i.created_at)}
+        </span>
+      ),
+    },
+    {
+      id: 'acoes',
+      header: '',
+      kind: 'actions',
+      cell: (i) => (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 px-2 text-xs"
+          aria-expanded={aberta === chave(i)}
+          onClick={() => alternar(i)}
+        >
+          {aberta === chave(i) ? 'Fechar detalhes' : 'Ver convite'}
+        </Button>
+      ),
+    },
+  ];
+
+  const colunasCelular: DataTableColumn<Invitation>[] = [
+    {
+      id: 'email',
+      header: 'Convite',
+      kind: 'text',
+      value: (i) => i.email,
+      cell: (i) => (
+        <div className="grid gap-1">
+          <span className="break-words text-sm font-medium text-foreground">{i.email}</span>
+          <EstadoBadge estado={i.status} />
+          <span className="text-xs tabular-nums text-muted-foreground">
+            Expira em {displayDate(i.expires_at)}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'acoes',
+      header: '',
+      kind: 'actions',
+      width: 56,
+      cell: (i) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={`Ações do convite de ${i.email}`}
+            >
+              <MoreVertical className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => alternar(i)}>
+              {aberta === chave(i) ? 'Fechar detalhes' : 'Ver convite'}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
+
+  const expandida = (query.data?.items ?? []).find((i) => chave(i) === aberta);
+
   return (
-    <>
-      <div className="adm-heading">
-        <h2>Convites</h2>
+    <div className="grid min-w-0 gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 className="text-xl font-semibold tracking-tight text-foreground">Convites</h2>
         {!adding && (
-          <button
-            className="adm-primary"
-            onClick={() => {
-              setNotice('');
-              setAdding(true);
-            }}
-          >
+          <Button type="button" onClick={() => setAdding(true)}>
             Adicionar usuário
-          </button>
+          </Button>
         )}
       </div>
-      {notice && (
-        <p role="status" className="adm-notice">
-          {notice}
-        </p>
-      )}
       {adding && (
         <InviteForm
           catalog={catalog}
@@ -233,7 +389,7 @@ export function Invitations({
           onClose={() => setAdding(false)}
           onSaved={() => {
             setAdding(false);
-            setNotice('Convite registrado. Acompanhe a situação de envio abaixo.');
+            toast.success('Convite registrado. Acompanhe a situação de envio abaixo.');
             setSearch('');
             setStatus('');
             setCursor('');
@@ -241,55 +397,66 @@ export function Invitations({
           }}
         />
       )}
-      <div className="adm-toolbar">
-        <label>
-          Buscar convites
-          <input
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_240px]">
+        <Field label="Buscar convites">
+          <Input
             type="search"
             value={search}
+            className="h-9"
             onChange={(e) => {
               setSearch(e.target.value);
               setCursor('');
             }}
           />
-        </label>
-        <label>
-          Situação do convite
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setCursor('');
-            }}
-          >
-            <option value="">Todas</option>
+        </Field>
+        <Select
+          value={status || 'todas'}
+          onValueChange={(valor) => {
+            setStatus(valor === 'todas' ? '' : valor);
+            setCursor('');
+          }}
+        >
+          <Field label="Situação do convite">
+            <SelectTrigger className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+          </Field>
+          <SelectContent>
+            <SelectItem value="todas">Todas</SelectItem>
             {allStates.map((state) => (
-              <option key={state} value={state}>
+              <SelectItem key={state} value={state}>
                 {states[state]}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </label>
+          </SelectContent>
+        </Select>
       </div>
       <QueryView query={query}>
         {(data) => (
-          <>
-            {data.items.length ? (
-              data.items.map((i) => (
-                <InvitationItem
-                  key={i.id + ':' + i.generation}
-                  invite={i}
-                  catalog={catalog}
-                  refresh={query.refresh}
-                />
-              ))
-            ) : (
-              <p className="adm-empty">Nenhum convite encontrado.</p>
-            )}
+          <div className="grid min-w-0 gap-3">
+            <DataTable
+              data={data.items}
+              columns={compacta ? colunasCelular : colunas}
+              rowId={chave}
+              caption="Convites"
+              emptyTitle="Nenhum convite encontrado."
+              emptyDescription="Os convites aparecem aqui depois do envio em Adicionar usuário."
+              densityToggle={false}
+              pageSize={false}
+            />
             <Pager cursor={cursor} next={data.next_cursor} change={setCursor} />
-          </>
+          </div>
         )}
       </QueryView>
-    </>
+      {expandida && (
+        <InvitationDetail
+          key={chave(expandida)}
+          invite={expandida}
+          catalog={catalog}
+          refresh={query.refresh}
+          onClose={() => setAberta('')}
+        />
+      )}
+    </div>
   );
 }
