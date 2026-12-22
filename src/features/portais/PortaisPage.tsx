@@ -10,6 +10,8 @@ import {
   PageHeader,
   StatusBadge,
   useCompactViewport,
+  useUrlParams,
+  useUrlSort,
   type DataTableColumn,
   type StatusTone,
 } from '@/components/tua';
@@ -79,9 +81,16 @@ function normaliza(valor: string) {
 export function PortaisPage() {
   const [urls, setUrls] = useState<PortalUrl[]>([]);
   const [todos, setTodos] = useState<Acesso[] | null>(null);
-  const [busca, setBusca] = useState('');
-  const [filtroUrl, setFiltroUrl] = useState('');
-  const [filtroSituacao, setFiltroSituacao] = useState('');
+  const compacta = useCompactViewport();
+  /* Filtros, busca e ordenação ficam na URL: o link reproduz a visão (replace, sem encher o histórico). */
+  const [filtros, setFiltros] = useUrlParams(['q', 'portal', 'situacao'] as const);
+  const busca = filtros.q;
+  const filtroUrl = filtros.portal;
+  const filtroSituacao = filtros.situacao;
+  const setBusca = (valor: string) => setFiltros({ q: valor });
+  const setFiltroUrl = (valor: string) => setFiltros({ portal: valor });
+  const setFiltroSituacao = (valor: string) => setFiltros({ situacao: valor });
+  const [sort, setSort] = useUrlSort('ord', compacta ? ['acesso', 'login'] : ['cliente', 'portal', 'usuario', 'login']);
   const [erro, setErro] = useState('');
   const [erroCarga, setErroCarga] = useState('');
   const [editando, setEditando] = useState<Acesso | null>(null);
@@ -141,9 +150,7 @@ export function PortaisPage() {
 
   const temFiltro = Boolean(busca.trim() || filtroUrl || filtroSituacao);
   function limparFiltros() {
-    setBusca('');
-    setFiltroUrl('');
-    setFiltroSituacao('');
+    setFiltros({ q: '', portal: '', situacao: '' });
   }
 
   function fecharEdicao() {
@@ -209,8 +216,6 @@ export function PortaisPage() {
       setOcupado(false);
     }
   }
-
-  const compacta = useCompactViewport();
 
   function abrirEdicao(a: Acesso) {
     setEditando(a);
@@ -688,7 +693,9 @@ export function PortaisPage() {
         }
         exportCsv
         exportFileName="acessos-portais.csv"
-        pageSize={25}
+        pageSize={false}
+        sort={sort}
+        onSortChange={setSort}
         footerNote={temFiltro ? 'filtro ativo' : undefined}
         className={TABELA_AJUSTADA}
       />

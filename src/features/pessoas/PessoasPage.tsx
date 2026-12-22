@@ -187,6 +187,8 @@ export function PessoasPage() {
         onRetry={() => void carregar()}
         emptyTitle="Ninguém na plataforma ainda"
         emptyDescription="Adicione a primeira pessoa pelo formulário acima."
+        exportCsv
+        exportFileName="pessoas.csv"
         pageSize={25}
         className={TABELA_AJUSTADA}
       />

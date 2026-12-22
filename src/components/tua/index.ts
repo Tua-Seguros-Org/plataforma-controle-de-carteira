@@ -22,7 +22,7 @@
  */
 export { ConfirmDialog } from './ConfirmDialog';
 export { DataTable } from './DataTable';
-export type { DataTableColumn, DataTableColumnKind, DataTableProps } from './DataTable';
+export type { DataTableColumn, DataTableColumnKind, DataTableProps, TableSort } from './DataTable';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { Field } from './Field';
@@ -32,4 +32,5 @@ export { PageHeader } from './PageHeader';
 export { PageSkeleton } from './PageSkeleton';
 export { StatusBadge } from './StatusBadge';
 export { useCompactViewport } from './useCompactViewport';
+export { sortParaTexto, useUrlParam, useUrlParams, useUrlSort } from './useUrlState';
 export type { StatusTone } from './StatusBadge';

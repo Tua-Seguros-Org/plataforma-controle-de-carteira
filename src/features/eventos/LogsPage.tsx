@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { portaisCall } from '@/features/portais/api';
-import { DataTable, ErrorState, Field, PageHeader, StatusBadge, useCompactViewport, type DataTableColumn, type StatusTone } from '@/components/tua';
+import {
+  DataTable,
+  ErrorState,
+  Field,
+  PageHeader,
+  StatusBadge,
+  useCompactViewport,
+  useUrlParams,
+  useUrlSort,
+  type DataTableColumn,
+  type StatusTone,
+} from '@/components/tua';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -80,10 +91,15 @@ type Linha = Evento & { texto: string; detalhe: string; tom: Tom; rotulo: string
 
 export function LogsPage() {
   const [eventos, setEventos] = useState<Evento[] | null>(null);
-  const [tipo, setTipo] = useState<string>('login');
-  const [busca, setBusca] = useState('');
   const [erro, setErro] = useState('');
   const compacta = useCompactViewport();
+  /* Tipo, busca e ordenação na URL: o link reproduz a visão. */
+  const [filtros, setFiltros] = useUrlParams(['tipo', 'q'] as const);
+  const tipo = TIPOS.some((t) => t.id === filtros.tipo) ? filtros.tipo : 'login';
+  const setTipo = (valor: string) => setFiltros({ tipo: valor === 'login' ? '' : valor });
+  const busca = filtros.q;
+  const setBusca = (valor: string) => setFiltros({ q: valor });
+  const [sort, setSort] = useUrlSort('ord', compacta ? ['evento'] : ['quando', 'tipo', 'evento']);
 
   const carregar = useCallback(async () => {
     setErro('');
@@ -209,6 +225,10 @@ export function LogsPage() {
         emptyTitle="Nenhum evento encontrado nesse filtro"
         emptyDescription="Troque o tipo de evento ou limpe a busca para ver mais registros."
         pageSize={25}
+        sort={sort}
+        onSortChange={setSort}
+        exportCsv
+        exportFileName="logs-portais.csv"
         footerNote="últimos 300 eventos"
         className={TABELA_AJUSTADA}
       />

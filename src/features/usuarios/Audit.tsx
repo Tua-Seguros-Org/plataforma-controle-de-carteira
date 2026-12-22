@@ -337,6 +337,8 @@ export function Audit() {
                 emptyDescription="Ajuste o período, a pessoa ou a operação para ver outros eventos."
                 densityToggle={false}
                 pageSize={false}
+                exportCsv
+                exportFileName="historico-acessos.csv"
               />
               <Pager cursor={cursor} next={page.nextCursor} change={setCursor} />
             </div>

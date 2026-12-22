@@ -16,6 +16,8 @@ import {
   PageHeader,
   StatusBadge,
   useCompactViewport,
+  useUrlParams,
+  useUrlSort,
   type DataTableColumn,
   type StatusTone,
 } from '@/components/tua';
@@ -91,11 +93,19 @@ export function D10Page() {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(true);
-  const [busca, setBusca] = useState('');
-  const [filtroLogin, setFiltroLogin] = useState('');
   const [agora, setAgora] = useState(Date.now());
   const inicioRef = useRef<number>(0);
   const compacta = useCompactViewport();
+  /* Busca, filtro de login e ordenação na URL: o link reproduz a visão. */
+  const [filtros, setFiltros] = useUrlParams(['q', 'login'] as const);
+  const busca = filtros.q;
+  const filtroLogin = filtros.login;
+  const setBusca = (valor: string) => setFiltros({ q: valor });
+  const setFiltroLogin = (valor: string) => setFiltros({ login: valor });
+  const [sort, setSort] = useUrlSort(
+    'ord',
+    compacta ? ['contrato', 'vence', 'login'] : ['cliente', 'operadora', 'produto', 'apolice', 'vence', 'dias', 'login'],
+  );
 
   const carregarDados = useCallback(async () => {
     setErro('');
@@ -528,6 +538,10 @@ export function D10Page() {
               : 'Ajuste a busca ou o filtro de login no portal.'
           }
           pageSize={25}
+          sort={sort}
+          onSortChange={setSort}
+          exportCsv
+          exportFileName="d10-contratos.csv"
           footerNote={contratos.length > 0 && (busca.trim() || filtroLogin) ? 'filtro ativo' : undefined}
           className={TABELA_AJUSTADA}
         />

@@ -76,6 +76,9 @@ export type DataTableColumn<T> = {
   csvHeader?: string;
 };
 
+/** Ordenação da tabela: coluna e direção. Usada também na URL (ver useUrlSort). */
+export type TableSort = { id: string; desc: boolean };
+
 export type DataTableProps<T> = {
   data: T[];
   columns: DataTableColumn<T>[];
@@ -90,10 +93,14 @@ export type DataTableProps<T> = {
   emptyAction?: ReactNode;
   searchable?: boolean;
   searchPlaceholder?: string;
-  /** Densidade inicial; a pessoa pode alternar na barra. */
+  /** Densidade fixa. Sem ela, vale a última escolhida na barra (persistida no navegador). */
   density?: 'comfortable' | 'compact';
   /** Mostra o botão de densidade (padrão true). */
   densityToggle?: boolean;
+  /** Ordenação controlada (ex.: vinda da URL). Sem `onSortChange`, a tabela guarda a sua. */
+  sort?: TableSort | null;
+  /** Recebe a nova ordenação quando controlada; `null` limpa. */
+  onSortChange?: (sort: TableSort | null) => void;
   selectable?: boolean;
   /** Recebe as linhas selecionadas quando a seleção muda. */
   onSelectionChange?: (rows: T[]) => void;
@@ -138,6 +145,26 @@ const DENSITY = {
   comfortable: { cell: 'px-3 py-3 text-[13px]', head: 'h-10 px-3', row: 'h-[52px]' },
   compact: { cell: 'px-3 py-1.5 text-xs', head: 'h-9 px-3', row: 'h-[38px]' },
 };
+
+/** Densidade escolhida pela pessoa fica salva no navegador (estado de exibição). */
+const DENSITY_KEY = 'tua.tabela.densidade';
+
+function densidadeSalva(): 'comfortable' | 'compact' | null {
+  try {
+    const valor = window.localStorage.getItem(DENSITY_KEY);
+    return valor === 'compact' || valor === 'comfortable' ? valor : null;
+  } catch {
+    return null;
+  }
+}
+
+function salvarDensidade(valor: 'comfortable' | 'compact') {
+  try {
+    window.localStorage.setItem(DENSITY_KEY, valor);
+  } catch {
+    /* estado de exibição: se o navegador bloquear o localStorage, segue sem persistir */
+  }
+}
 
 function alinhamento<T>(c: DataTableColumn<T>) {
   const kind = c.kind ?? 'text';
@@ -194,8 +221,10 @@ export function DataTable<T>({
   emptyAction,
   searchable = false,
   searchPlaceholder = 'Buscar…',
-  density: densityInicial = 'comfortable',
+  density: densityInicial,
   densityToggle = true,
+  sort,
+  onSortChange,
   selectable = false,
   onSelectionChange,
   pageSize = 25,
@@ -207,8 +236,20 @@ export function DataTable<T>({
   footerNote,
   className,
 }: DataTableProps<T>) {
-  const [density, setDensity] = useState<'comfortable' | 'compact'>(densityInicial);
+  const [density, setDensity] = useState<'comfortable' | 'compact'>(
+    () => densityInicial ?? densidadeSalva() ?? 'comfortable',
+  );
   const d = DENSITY[density];
+
+  function mudarDensidade(valor: 'comfortable' | 'compact') {
+    setDensity(valor);
+    if (densityToggle) salvarDensidade(valor);
+  }
+
+  const controlada = sort !== undefined && Boolean(onSortChange);
+  const sortId = sort?.id ?? '';
+  const sortDesc = sort?.desc ?? false;
+  const sorting = useMemo(() => (sortId ? [{ id: sortId, desc: sortDesc }] : []), [sortId, sortDesc]);
 
   const tableColumns = useMemo(
     () =>
@@ -238,6 +279,16 @@ export function DataTable<T>({
     getRowId: (original, index) => (rowId ? rowId(original, index) : String(index)),
     globalFilterFn: 'includesString',
     enableRowSelection: selectable,
+    state: controlada ? { sorting } : undefined,
+    onSortingChange: controlada
+      ? (updater: unknown) => {
+          const aplicar = typeof updater === 'function' ? (updater as (atual: unknown) => unknown)(sorting) : updater;
+          const primeira = Array.isArray(aplicar)
+            ? (aplicar[0] as { id?: unknown; desc?: unknown } | undefined)
+            : undefined;
+          onSortChange?.(primeira?.id ? { id: String(primeira.id), desc: Boolean(primeira.desc) } : null);
+        }
+      : undefined,
     initialState: {
       pagination: { pageIndex: 0, pageSize: pageSize === false ? Infinity : pageSize },
     },
@@ -251,6 +302,10 @@ export function DataTable<T>({
   const paginacao = table.state.pagination;
   const totalPaginas = Number.isFinite(porPagina) ? Math.max(1, Math.ceil(totalFiltrado / porPagina)) : 1;
   const paginaAtual = Number.isFinite(porPagina) ? Math.min(paginacao.pageIndex, totalPaginas - 1) : 0;
+  useEffect(() => {
+    if (!Number.isFinite(porPagina)) return;
+    if (paginacao.pageIndex > totalPaginas - 1) table.setPageIndex(totalPaginas - 1);
+  }, [paginacao.pageIndex, porPagina, totalPaginas, table]);
   const linhas = table.getRowModel().rows;
   const virtualizar = semPaginacao && totalFiltrado > virtualizeThreshold;
   const inicio = totalFiltrado === 0 ? 0 : Number.isFinite(porPagina) ? paginaAtual * porPagina + 1 : 1;
@@ -357,8 +412,6 @@ export function DataTable<T>({
     );
   }
 
-  const mostrarTabela = !error && !loading && totalFiltrado > 0;
-
   return (
     <div
       className={cn(
@@ -413,7 +466,7 @@ export function DataTable<T>({
               <div className="flex items-center rounded-md border border-border" role="group" aria-label="Densidade da tabela">
                 <button
                   type="button"
-                  onClick={() => setDensity('comfortable')}
+                  onClick={() => mudarDensidade('comfortable')}
                   aria-pressed={density === 'comfortable'}
                   title="Densidade confortável"
                   className={cn(
@@ -426,7 +479,7 @@ export function DataTable<T>({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDensity('compact')}
+                  onClick={() => mudarDensidade('compact')}
                   aria-pressed={density === 'compact'}
                   title="Densidade compacta"
                   className={cn(
@@ -485,7 +538,7 @@ export function DataTable<T>({
         <div ref={scrollRef} className={cn(virtualizar && 'max-h-[560px] overflow-auto')}>
           <Table className="text-sm">
             {caption && <TableCaption className="sr-only">{caption}</TableCaption>}
-            <TableHeader>
+            <TableHeader className={cn(virtualizar && 'sticky top-0 z-10 bg-card')}>
               {table.getHeaderGroups().map((grupo) => (
                 <TableRow key={grupo.id} className="border-border hover:bg-transparent">
                   {selectable && (
