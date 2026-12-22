@@ -13,7 +13,7 @@
 .logs-item:first-child { border-top: 0; }
 .logs-item time { color: #7a8896; font-size: 0.74rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .logs-tag { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; color: #52637a; background: #eef1f4; border-radius: 999px; padding: 0.08rem 0.4rem; text-align: center; white-space: nowrap; }
-.logs-texto { color: #102443; overflow-wrap: anywhere; }
+.logs-texto { color: #15181c; overflow-wrap: anywhere; }
 .logs-texto small { display: block; color: #7a8896; font-size: 0.72rem; }
 .logs-ok .logs-tag { background: #e6f2e4; color: #22551f; }
 .logs-erro .logs-tag { background: #fbe9e7; color: #8c1d18; }
