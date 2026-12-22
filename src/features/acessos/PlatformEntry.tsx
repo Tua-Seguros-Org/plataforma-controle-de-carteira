@@ -5,14 +5,14 @@ import { PendingInvites } from '@/features/auth/PendingInvites';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { ReactNode } from 'react';
 
-export type EntryRole = 'owner' | 'member';
+export type EntryRole = 'owner' | 'admin' | 'member';
 type State = EntryRole | 'checking' | 'denied' | 'unavailable';
 
 async function checkEntry(userId: string, signal: AbortSignal): Promise<State> {
   const { data, error, response } = await getSupabaseClient().functions.invoke('tua-access', { method: 'GET', signal });
   if (error) return response?.status === 403 ? 'denied' : 'unavailable';
   if (data?.organization !== 'tua' || data.userId !== userId) return 'unavailable';
-  return data.role === 'owner' || data.role === 'member' ? data.role : 'unavailable';
+  return data.role === 'owner' || data.role === 'admin' || data.role === 'member' ? data.role : 'unavailable';
 }
 
 export function PlatformEntry({ children }: { children: (role: EntryRole) => ReactNode }) {
@@ -45,7 +45,7 @@ function VerifiedEntry({ userId, children }: { userId: string; children: (role: 
     };
   }, []);
 
-  if (state === 'owner' || state === 'member') return <>{children(state)}</>;
+  if (state === 'owner' || state === 'admin' || state === 'member') return <>{children(state)}</>;
   if (state === 'checking') return <main className="access-main" role="status">Verificando seu acesso…</main>;
   return <main className="access-main"><section className="access-content">
     <h1>{state === 'denied' ? 'Acesso não liberado' : 'Não foi possível verificar seu acesso'}</h1>
