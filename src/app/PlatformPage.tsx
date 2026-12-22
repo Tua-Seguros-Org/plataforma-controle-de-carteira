@@ -76,6 +76,10 @@ export function PlatformPage({ role }: { role: EntryRole }) {
     }
   }, [collapsed]);
 
+  useEffect(() => {
+    document.title = `${sectionLabel(activeSection)} · Plataforma Tua`;
+  }, [activeSection]);
+
   if (isAccessTab(section)) {
     return <Navigate replace to={accessUrl(section, section === 'convites' && params.has('adicionar'))} />;
   }
