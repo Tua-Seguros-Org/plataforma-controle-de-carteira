@@ -2,7 +2,7 @@ import { failure, headers, project, readBody, verifyUser } from '../_shared/user
 
 // Acessos aos portais: encaminha o JWT do usuário à RPC public.tua_acessos, que revalida permissão.
 const operations = new Set([
-  'urls.listar', 'acessos.listar', 'acessos.historico', 'acessos.salvar', 'acessos.testar', 'eventos', 'acessos.enviar_galt', 'pessoas.listar', 'pessoas.criar',
+  'urls.listar', 'acessos.listar', 'acessos.obter', 'acessos.historico', 'acessos.salvar', 'acessos.testar', 'eventos', 'acessos.enviar_galt', 'pessoas.listar', 'pessoas.criar',
 ])
 
 function rpcStatus(code: string) {
