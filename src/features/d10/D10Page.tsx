@@ -20,7 +20,6 @@ import {
   KpiCard,
   PageHeader,
   StatusBadge,
-  Timeline,
   avisarErro,
   avisarFeito,
   useCompactViewport,
@@ -29,13 +28,12 @@ import {
   type DataTableColumn,
   type KanbanColumnDef,
   type StatusTone,
-  type TimelineEntry,
 } from '@/components/tua';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { D10ItemInspector, SeloLoginItem } from './D10ItemInspector';
 
 function hora(valor: string | null) {
   if (!valor) return '—';
@@ -148,22 +146,13 @@ function colunaDoLogin(status: string) {
   return 'pendente';
 }
 
-const ETAPA_LOGIN: Record<string, string> = {
-  elegivel: 'Contrato elegível no D-10',
-  credencial_vinculada: 'Credencial vinculada',
-  reaproveitado: 'Login aproveitado (conf. há menos de 7 dias)',
-  enviado: 'Pedido de login enviado ao Galt',
-  tentativa: 'Tentativa do Galt',
-  resultado: 'Resultado do login',
-};
-
-const ETAPA_TOM: Record<string, StatusTone> = {
-  elegivel: 'info',
-  credencial_vinculada: 'info',
-  reaproveitado: 'ok',
-  enviado: 'warn',
-  tentativa: 'info',
-  resultado: 'neutral',
+const STATUS_LOGIN_FILTRO: Record<string, { label: string; coluna: string }> = {
+  pendente: { label: 'Pendente', coluna: 'pendente' },
+  enviado: { label: 'Aguardando o Galt', coluna: 'pendente' },
+  logado: { label: 'Login confirmado', coluna: 'logado' },
+  falha: { label: 'Login com falha', coluna: 'falha' },
+  sem_credencial: { label: 'Sem credencial', coluna: 'pendente' },
+  concluido: { label: 'Concluído', coluna: 'concluido' },
 };
 
 /** O `table { min-width: 865px }` legado de globals.css não vale para as tabelas do kit. */
@@ -181,7 +170,7 @@ export function D10Page() {
   const [agora, setAgora] = useState(Date.now());
   const inicioRef = useRef<number>(0);
   const compacta = useCompactViewport();
-  const [visao, setVisao] = useState<Visao>(visaoSalva);
+  const [visaoLocal, setVisaoLocal] = useState<Visao>(visaoSalva);
   const [kanban, setKanban] = useState<D10LoginItens | null>(null);
   const [kanbanExec, setKanbanExec] = useState<number | null>(null);
   const [kanbanTick, setKanbanTick] = useState(0);
@@ -189,16 +178,20 @@ export function D10Page() {
   const [kanbanCarregando, setKanbanCarregando] = useState(false);
   const [itemAberto, setItemAberto] = useState<number | null>(null);
   /* Busca, filtros e ordenação na URL: o link reproduz a visão. */
-  const [filtros, setFiltros] = useUrlParams(['q', 'login', 'op'] as const);
+  const [filtros, setFiltros] = useUrlParams(['q', 'login', 'op', 'visao', 'status'] as const);
   const busca = filtros.q;
   const filtroLogin = filtros.login;
   const filtroOperadora = filtros.op;
+  const filtroStatus = filtros.status;
+  /* A visão também fica na URL (o link de Hoje abre o kanban filtrado); sem parâmetro, vale a última escolhida. */
+  const visao: Visao = filtros.visao === 'kanban' || filtros.visao === 'lista' ? filtros.visao : visaoLocal;
   const setBusca = (valor: string) => setFiltros({ q: valor });
   const setFiltroLogin = (valor: string) => setFiltros({ login: valor });
 
   function trocarVisao(nova: Visao) {
-    setVisao(nova);
+    setVisaoLocal(nova);
     salvarVisao(nova);
+    setFiltros({ visao: nova });
   }
   const [sort, setSort] = useUrlSort(
     'ord',
@@ -216,6 +209,15 @@ export function D10Page() {
       setResumo(r);
       setContratos(lista);
       setExecucoes(hist);
+      const ativa = hist.find(
+        (e) =>
+          (e.status === 'pendente' || e.status === 'rodando') &&
+          Date.now() - new Date(e.iniciado_em).getTime() < 4 * 60 * 1000,
+      );
+      if (ativa) {
+        setAcompanhando(ativa.id);
+        setOcupado(true);
+      }
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível carregar o D-10.');
     } finally {
@@ -551,20 +553,24 @@ export function D10Page() {
     const termo = normalizarTexto(busca);
     return itensKanban.filter((i) => {
       if (filtroOperadora && i.operadora !== filtroOperadora) return false;
+      if (filtroStatus && i.status !== filtroStatus) return false;
       if (!termo) return true;
       return normalizarTexto([i.cliente, i.operadora, i.produto, i.policyNumber].join(' ')).includes(termo);
     });
-  }, [itensKanban, filtroOperadora, busca]);
-  const itemSelecionado = itemAberto ? itensKanban.find((i) => i.id === itemAberto) ?? null : null;
+  }, [itensKanban, filtroOperadora, filtroStatus, busca]);
 
-  const seloLoginItem = (status: string) => {
-    if (status === 'logado') return <StatusBadge tone="ok" dot>Login confirmado</StatusBadge>;
-    if (status === 'falha') return <StatusBadge tone="bad" dot>Falha no login</StatusBadge>;
-    if (status === 'enviado') return <StatusBadge tone="warn" dot>Aguardando Galt</StatusBadge>;
-    if (status === 'sem_credencial') return <StatusBadge tone="neutral" dot>Sem credencial</StatusBadge>;
-    if (status === 'concluido') return <StatusBadge tone="ok" dot>Concluído</StatusBadge>;
-    return <StatusBadge tone="info" dot>Pendente</StatusBadge>;
-  };
+  const colunasKanban = useMemo<KanbanColumnDef[]>(() => {
+    const def = STATUS_LOGIN_FILTRO[filtroStatus];
+    if (!def) return COLUNAS_LOGIN;
+    return COLUNAS_LOGIN.filter((c) => c.id === def.coluna).map((c) => ({
+      ...c,
+      title: def.label,
+      shortTitle: def.label,
+      empty: 'Nenhum item nesta etapa.',
+    }));
+  }, [filtroStatus]);
+
+  const itemSelecionado = itemAberto ? itensKanban.find((i) => i.id === itemAberto) ?? null : null;
 
   const cartaoLogin = (item: D10LoginItem) => (
     <div className="grid gap-1.5">
@@ -572,7 +578,7 @@ export function D10Page() {
         <span className="min-w-0 flex-1 basis-[55%] text-sm font-medium text-foreground [overflow-wrap:anywhere]">
           {item.cliente || 'Contrato sem cliente'}
         </span>
-        {seloLoginItem(item.status)}
+        <SeloLoginItem status={item.status} />
       </div>
       <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
         {item.operadora}
@@ -590,16 +596,6 @@ export function D10Page() {
       )}
     </div>
   );
-
-  const eventosTimeline = (item: D10LoginItem): TimelineEntry[] =>
-    item.eventos.map((e) => ({
-      key: e.id,
-      em: e.em,
-      label: ETAPA_LOGIN[e.etapa] ?? e.etapa,
-      detail: e.detalhe,
-      meta: e.ator ? `por ${e.ator}` : undefined,
-      tone: ETAPA_TOM[e.etapa] ?? 'neutral',
-    }));
 
   const secaoKanban = (
     <section className="grid min-w-0 gap-3" aria-labelledby="d10-logins-titulo">
@@ -637,6 +633,24 @@ export function D10Page() {
             {operadorasKanban.map((o) => (
               <SelectItem key={o} value={o}>
                 {o}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={filtroStatus && STATUS_LOGIN_FILTRO[filtroStatus] ? filtroStatus : 'todos'}
+          onValueChange={(valor) => setFiltros({ status: valor === 'todos' ? '' : valor })}
+        >
+          <Field label="Etapa do login" className="w-full sm:w-[230px]">
+            <SelectTrigger className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+          </Field>
+          <SelectContent>
+            <SelectItem value="todos">Todas</SelectItem>
+            {Object.entries(STATUS_LOGIN_FILTRO).map(([id, def]) => (
+              <SelectItem key={id} value={id}>
+                {def.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -686,9 +700,9 @@ export function D10Page() {
       {kanban && itensKanban.length > 0 && itensKanbanFiltrados.length === 0 && (
         <EmptyState
           title="Nenhum contrato com esses filtros"
-          description="Ajuste a busca ou a operadora."
+          description="Ajuste a busca, a operadora ou a etapa do login."
           action={
-            <Button type="button" variant="outline" size="sm" onClick={() => setFiltros({ q: '', op: '' })}>
+            <Button type="button" variant="outline" size="sm" onClick={() => setFiltros({ q: '', op: '', status: '' })}>
               Limpar filtros
             </Button>
           }
@@ -697,7 +711,7 @@ export function D10Page() {
 
       {itensKanbanFiltrados.length > 0 && (
         <KanbanBoard
-          columns={COLUNAS_LOGIN}
+          columns={colunasKanban}
           items={itensKanbanFiltrados}
           columnId={(i) => colunaDoLogin(i.status)}
           cardKey={(i) => i.id}
@@ -907,82 +921,12 @@ export function D10Page() {
         </section>
       )}
 
-      <Sheet
-        open={!!itemSelecionado}
-        onOpenChange={(aberto) => {
-          if (!aberto) setItemAberto(null);
-        }}
-      >
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
-          {itemSelecionado && (
-            <>
-              <SheetHeader>
-                <SheetTitle className="pr-6 [overflow-wrap:anywhere]">
-                  {itemSelecionado.cliente || 'Contrato sem cliente'}
-                </SheetTitle>
-                <SheetDescription>
-                  {itemSelecionado.operadora}
-                  {itemSelecionado.produto ? ` · ${itemSelecionado.produto}` : ''}
-                </SheetDescription>
-              </SheetHeader>
-              <div className="mt-4 grid gap-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  {seloLoginItem(itemSelecionado.status)}
-                  <span className="text-xs text-muted-foreground">
-                    Execução #{kanban?.execucaoId ?? '—'}
-                    {itemSelecionado.tentativaId ? ` · tentativa ${itemSelecionado.tentativaId}` : ''}
-                  </span>
-                </div>
-                {itemSelecionado.motivo && (
-                  <p className="text-sm text-foreground [overflow-wrap:anywhere]">{itemSelecionado.motivo}</p>
-                )}
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
-                  <div className="grid gap-0.5">
-                    <dt className="text-xs text-muted-foreground">Vencimento</dt>
-                    <dd className="tabular-nums">
-                      {itemSelecionado.dueDate
-                        ? `${dataCurta(itemSelecionado.dueDate)}${
-                            itemSelecionado.diasRestantes !== null
-                              ? ` · ${itemSelecionado.diasRestantes === 0 ? 'hoje' : `${itemSelecionado.diasRestantes}d`}`
-                              : ''
-                          }`
-                        : '—'}
-                    </dd>
-                  </div>
-                  <div className="grid gap-0.5">
-                    <dt className="text-xs text-muted-foreground">Apólice</dt>
-                    <dd className="[overflow-wrap:anywhere]">{itemSelecionado.policyNumber || '—'}</dd>
-                  </div>
-                  <div className="grid gap-0.5">
-                    <dt className="text-xs text-muted-foreground">Portal</dt>
-                    <dd className="[overflow-wrap:anywhere]">{itemSelecionado.portal || '—'}</dd>
-                  </div>
-                  <div className="grid gap-0.5">
-                    <dt className="text-xs text-muted-foreground">Usuário</dt>
-                    <dd className="[overflow-wrap:anywhere]">{itemSelecionado.usuario || '—'}</dd>
-                  </div>
-                  <div className="grid gap-0.5">
-                    <dt className="text-xs text-muted-foreground">Contrato</dt>
-                    <dd className="tabular-nums">{itemSelecionado.contratoId}</dd>
-                  </div>
-                  <div className="grid gap-0.5">
-                    <dt className="text-xs text-muted-foreground">Atualizado</dt>
-                    <dd className="tabular-nums">{dataHora(itemSelecionado.atualizadoEm)}</dd>
-                  </div>
-                </dl>
-                <div className="grid gap-2">
-                  <h3 className="text-sm font-semibold text-foreground">Linha do tempo</h3>
-                  <Timeline
-                    label="Linha do tempo do login"
-                    entries={eventosTimeline(itemSelecionado)}
-                    empty="Nenhum evento registrado para este contrato."
-                  />
-                </div>
-              </div>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
+      <D10ItemInspector
+        item={itemSelecionado}
+        execucaoId={kanban?.execucaoId ?? null}
+        onClose={() => setItemAberto(null)}
+        onChanged={() => carregarKanban(kanbanExec)}
+      />
     </section>
   );
 }
