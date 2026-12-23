@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -44,9 +44,11 @@ type ListaProps<T> = {
   onItemClick?: (item: T) => void;
   pageSize: number;
   tituloId?: string;
+  /** Cartões que chegaram ou mudaram de coluna desde a leitura anterior: chave → instante do destaque. */
+  destaques?: Record<string, number>;
 };
 
-function ColunaLista<T>({ col, lista, cardKey, renderCard, onItemClick, pageSize, tituloId }: ListaProps<T>) {
+function ColunaLista<T>({ col, lista, cardKey, renderCard, onItemClick, pageSize, tituloId, destaques }: ListaProps<T>) {
   const [visiveis, setVisiveis] = useState(pageSize);
   const mostrados = lista.slice(0, visiveis);
   const restantes = lista.length - mostrados.length;
@@ -59,21 +61,31 @@ function ColunaLista<T>({ col, lista, cardKey, renderCard, onItemClick, pageSize
       )}
       {mostrados.length > 0 && (
         <ol aria-labelledby={tituloId} className="grid gap-2">
-          {mostrados.map((item) => (
-            <li key={cardKey(item)}>
-              {onItemClick ? (
-                <button
-                  type="button"
-                  onClick={() => onItemClick(item)}
-                  className="w-full rounded-md border border-border bg-card p-2.5 text-left shadow-sm transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderCard(item)}
-                </button>
-              ) : (
-                <div className="rounded-md border border-border bg-card p-2.5 shadow-sm">{renderCard(item)}</div>
-              )}
-            </li>
-          ))}
+          {mostrados.map((item) => {
+            const destaque = destaques?.[String(cardKey(item))];
+            return (
+              <li key={cardKey(item)} className="relative">
+                {onItemClick ? (
+                  <button
+                    type="button"
+                    onClick={() => onItemClick(item)}
+                    className="tua-transicao-rapida w-full rounded-md border border-border bg-card p-2.5 text-left shadow-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {renderCard(item)}
+                  </button>
+                ) : (
+                  <div className="rounded-md border border-border bg-card p-2.5 shadow-sm">{renderCard(item)}</div>
+                )}
+                {destaque && (
+                  <span
+                    key={destaque}
+                    aria-hidden="true"
+                    className="tua-cartao-mudou pointer-events-none absolute -inset-px rounded-md ring-2 ring-[#61ce70]"
+                  />
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
       {restantes > 0 && (
@@ -113,6 +125,37 @@ export function KanbanBoard<T>({
 }: Props<T>) {
   const compacta = useCompactViewport();
   const baseId = useId();
+  /* Movimento com propósito: cartão que chegou ou mudou de coluna ganha um anel verde que se apaga. */
+  const vistos = useRef<Map<string, string>>(new Map());
+  const iniciado = useRef(false);
+  const [destaques, setDestaques] = useState<Record<string, number>>({});
+  const colunaDe = useRef(columnId);
+  colunaDe.current = columnId;
+  const chaveDe = useRef(cardKey);
+  chaveDe.current = cardKey;
+
+  useEffect(() => {
+    const mapa = vistos.current;
+    const mudaram: string[] = [];
+    for (const item of items) {
+      const chave = String(chaveDe.current(item));
+      const coluna = colunaDe.current(item);
+      const antes = mapa.get(chave);
+      if (antes !== undefined && antes !== coluna) mudaram.push(chave);
+      else if (antes === undefined && iniciado.current) mudaram.push(chave);
+      mapa.set(chave, coluna);
+    }
+    iniciado.current = true;
+    if (mudaram.length > 0) {
+      const agora = Date.now();
+      setDestaques((atual) => {
+        const novo = { ...atual };
+        for (const chave of mudaram) novo[chave] = agora;
+        return novo;
+      });
+    }
+  }, [items]);
+
   const porColuna = new Map<string, T[]>();
   for (const col of columns) porColuna.set(col.id, []);
   for (const item of items) {
@@ -152,6 +195,7 @@ export function KanbanBoard<T>({
                   onItemClick={onItemClick}
                   pageSize={pageSize}
                   tituloId={tituloId}
+                  destaques={destaques}
                 />
               </TabsContent>
             );
@@ -193,6 +237,7 @@ export function KanbanBoard<T>({
               onItemClick={onItemClick}
               pageSize={pageSize}
               tituloId={tituloId}
+              destaques={destaques}
             />
           </section>
         );

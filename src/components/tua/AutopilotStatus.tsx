@@ -65,7 +65,7 @@ export function AutopilotStatus({ queued, failures, lastRunAt, lastEventAt, to }
           className={cn(
             'h-2 w-2 shrink-0 rounded-full',
             ponto === 'ok' && 'bg-[#478603]',
-            ponto === 'ok' && recente && 'animate-pulse motion-reduce:animate-none',
+            ponto === 'ok' && recente && 'tua-pulso-vivo',
             ponto === 'warn' && 'bg-[#a86a00]',
             ponto === 'idle' && 'bg-[#8a939d]',
           )}

@@ -34,6 +34,11 @@
     --ring: 136 39% 30%;              /* foco #2f6b3f */
 
     --radius: 0.5rem;
+
+    /* Movimento (V4): curto e com propósito — 120–160 ms, ease-out. */
+    --motion-fast: 120ms;
+    --motion-base: 160ms;
+    --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 
@@ -52,6 +57,45 @@
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
+}
+
+@layer utilities {
+  /* Transição de estado (selo, cartão, linha): usa os tokens de movimento. */
+  .tua-transicao {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: var(--motion-base);
+    transition-timing-function: var(--motion-ease);
+  }
+  .tua-transicao-rapida {
+    transition-property: color, background-color, border-color, box-shadow;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--motion-ease);
+  }
+  /* Entrada de um bloco (paleta, lista): desce 4 px e aparece. */
+  .tua-surgir {
+    animation: tua-surgir var(--motion-base) var(--motion-ease) both;
+  }
+  /* Cartão do quadro que chegou ou mudou de coluna: anel verde que se apaga. */
+  .tua-cartao-mudou {
+    animation: tua-cartao-mudou 900ms var(--motion-ease) both;
+  }
+  /* Ponto vivo (Autopilot em atividade): pulso curto em escala. */
+  .tua-pulso-vivo {
+    animation: tua-pulso-vivo 1600ms var(--motion-ease) infinite;
+  }
+}
+
+@keyframes tua-surgir {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tua-cartao-mudou {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes tua-pulso-vivo {
+  0% { box-shadow: 0 0 0 0 rgba(71, 134, 3, 0.45); }
+  80%, 100% { box-shadow: 0 0 0 5px rgba(71, 134, 3, 0); }
 }
 
 /* Acessibilidade: respeita quem pediu menos movimento no sistema. */

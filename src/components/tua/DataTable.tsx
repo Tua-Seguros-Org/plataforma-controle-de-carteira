@@ -158,6 +158,12 @@ function densidadeSalva(): 'comfortable' | 'compact' | null {
   }
 }
 
+/** Padrão adaptativo: compacta em telas médias/grandes (>= 768 px), confortável no celular. */
+function densidadePadrao(): 'comfortable' | 'compact' {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'comfortable';
+  return window.matchMedia('(min-width: 768px)').matches ? 'compact' : 'comfortable';
+}
+
 function salvarDensidade(valor: 'comfortable' | 'compact') {
   try {
     window.localStorage.setItem(DENSITY_KEY, valor);
@@ -237,7 +243,7 @@ export function DataTable<T>({
   className,
 }: DataTableProps<T>) {
   const [density, setDensity] = useState<'comfortable' | 'compact'>(
-    () => densityInicial ?? densidadeSalva() ?? 'comfortable',
+    () => densityInicial ?? densidadeSalva() ?? densidadePadrao(),
   );
   const d = DENSITY[density];
 
