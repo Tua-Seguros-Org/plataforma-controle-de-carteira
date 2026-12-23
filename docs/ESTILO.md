@@ -59,13 +59,14 @@ Importe sempre pelo barril `@/components/tua`.
 | Componente | Quando usar |
 |---|---|
 | `PageHeader` | topo de toda tela: título (`h1`), descrição curta, ações à direita e trilha opcional |
-| `DataTable` | qualquer lista tabular: colunas tipadas, busca, ordenação, densidade, CSV, vazio/erro/carregando |
+| `DataTable` | qualquer lista tabular: colunas tipadas, busca, ordenação, densidade, CSV, vazio/erro/carregando. Densidade padrão: compacta a partir de 768 px, confortável no celular; a última escolha do usuário (localStorage) sempre vence |
 | `Field` | todo campo de formulário: rótulo, dica, erro e `aria-*` ligados ao controle filho |
 | `StatusBadge` | selo semântico de estado (tabela de tons acima) |
 | `KanbanBoard` | quadro em colunas por etapa do fluxo, com contador em cada título, cartões clicáveis e "Mostrar mais"; no celular vira abas das mesmas colunas |
 | `Inspector` | drawer único de detalhe (à direita): dados, `Timeline` e ações de um contrato, credencial, evento ou pessoa; abre por clique ou Enter, fecha com Esc e devolve o foco ao acionador |
 | `AttentionList` | fila de atenção de Hoje: cada bloco traz número, uma frase do porquê e uma única ação que leva à visão já filtrada; bloco com zero não entra |
 | `AutopilotStatus` | indicador vivo da barra superior (`Na fila N · Falhas M · última rodada há X min`), com ponto verde pulsando em evento recente, âmbar com fila e cinza ocioso; clicar leva a Hoje |
+| `Kbd` | tecla ou atalho em texto (`⌘K`, `Ctrl K`, `Esc`), ao lado do controle ou no rodapé da paleta |
 | `Timeline` | linha do tempo vertical (etapa, hora, detalhe e quem fez) em drawer, histórico ou auditoria de um item |
 | `KpiCard` | número-chave no topo da tela (rótulo, valor, apoio e tom) |
 | `ConfirmDialog` | confirmação antes de ação sensível; `tone="destructive"` para excluir/revogar |
@@ -137,6 +138,21 @@ const colunas: KanbanColumnDef[] = [
   (op `hoje` da RPC `tua_d10`) e atalhos que levam à visão já filtrada (`d10&visao=kanban&status=…`,
   `portais&situacao=pendencia`). Bloco com zero não aparece; estado vazio discreto quando nada
   pede atenção. A barra superior mostra o `AutopilotStatus`, que só informa — não pausa nem roda.
+- **Paleta de comandos (⌘K / Ctrl+K)**: `src/app/CommandPalette.tsx`, montada no shell e aberta
+  pelo teclado ou pelo botão "Buscar ou agir" da barra superior (que mostra a dica ⌘K no Mac e
+  Ctrl K nos outros). Ela abre seções e visões já filtradas, executa ações (Rodar D-10, Enviar
+  pendências ao Galt) e busca contratos e credenciais pela op `busca` da RPC `tua_d10` (até 20
+  resultados com tipo e rota). Navegação por setas, Enter executa, Esc fecha, foco preso no
+  diálogo e `role="combobox"`/`listbox`/`option` com `aria-activedescendant`. Comando novo entra
+  como `Opcao` (grupo, título, ícone, palavras sem acento e a ação); resultado da busca leva à
+  tela filtrada por `?q=`.
+- **Tempo real**: o cockpit relê sozinho quando o banco avisa. Gatilhos em `tua_private` chamam
+  `realtime.send` no canal privado `tua:d10` (sem dado sensível, só `{tabela, op}`) e a política
+  em `realtime.messages` só deixa assinar quem é owner/admin ativo da Tua — as tabelas continuam
+  fechadas ao navegador, nunca exponha `portal_acessos` (tem senha) nem grants diretos. No
+  cliente, `useTuaRealtime` (um canal por aba, compartilhado por Hoje, Autopilot e kanban) dispara
+  a releitura; quando o canal não está assinado, o polling de reserva vale (15 s em Hoje, 2 s no
+  kanban) e, com o canal ao vivo, cai para 60 s e 20 s.
 - **Toda lista tem três estados**: carregando (`PageSkeleton`), vazio (`EmptyState`) e erro
   (`ErrorState` com retry). Lista longa: `pageSize={25}` ou `pageSize={false}` (scroll
   virtual acima de 200 linhas), nunca tabela própria.
@@ -146,6 +162,21 @@ const colunas: KanbanColumnDef[] = [
 - **Foco e teclado**: `:focus-visible` padrão usa `--ring`; componentes que definem o seu
   anel usam `focus-visible:ring-2 focus-visible:ring-ring`; no escuro, `#61ce70`.
 - **Ícones** de `lucide-react` com `aria-hidden="true"` quando são decorativos.
+
+## Movimento e densidade
+
+- Tokens em `src/globals.css`: `--motion-fast` (120 ms), `--motion-base` (160 ms) e
+  `--motion-ease` (ease-out). Use `tua-transicao` / `tua-transicao-rapida` em troca de estado
+  (selo, cartão, linha) e `tua-surgir` na entrada de bloco (paleta). Nada acima de 160 ms fora do
+  pulso do Autopilot (`tua-pulso-vivo`, reservado ao ponto de atividade recente).
+- Movimento só quando explica uma mudança: no `KanbanBoard`, o cartão que chegou ou mudou de
+  coluna ganha o anel verde de `tua-cartao-mudou` (95 ms de destaque, sem remontar o botão — o
+  foco de teclado não se perde). Não anime hover, contadores ou entradas de lista inteira.
+- `prefers-reduced-motion: reduce` zera animação e transição (regra global em `globals.css`):
+  todo movimento novo nasce desligado para quem pediu.
+- Densidade: compacta por padrão em telas médias/grandes (`>= 768 px`) e confortável no celular,
+  porque a linha compacta aperta o toque; a escolha manual do usuário fica em `localStorage`
+  (`tua.tabela.densidade`) e vence o padrão. Quadro e tabela nunca rolam na horizontal em 390 px.
 
 ## Proibido
 
