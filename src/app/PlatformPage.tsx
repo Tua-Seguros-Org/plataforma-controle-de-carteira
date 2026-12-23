@@ -11,16 +11,19 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { PageSkeleton } from '@/components/tua';
+import { AutopilotStatus, PageSkeleton } from '@/components/tua';
 import type { EntryRole } from '@/features/acessos/PlatformEntry';
 import { accessUrl, isAccessTab } from '@/features/configuracoes/navigation';
 import { cn } from '@/lib/utils';
+import { HojeProvider } from '@/features/hoje/HojeProvider';
+import { useHoje } from '@/features/hoje/hoje';
 import { PlatformErrorBoundary } from './PlatformErrorBoundary';
 import { PlatformNav } from './PlatformNav';
 import { sectionLabel, type SectionId } from './platformSections';
 import './shell.css';
 
 /* Code-split por seção: o shell abre leve e cada seção entra quando é visitada. */
+const HojePage = lazy(() => import('@/features/hoje/HojePage').then((m) => ({ default: m.HojePage })));
 const PortaisPage = lazy(() => import('@/features/portais/PortaisPage').then((m) => ({ default: m.PortaisPage })));
 const D10Page = lazy(() => import('@/features/d10/D10Page').then((m) => ({ default: m.D10Page })));
 const LogsPage = lazy(() => import('@/features/eventos/LogsPage').then((m) => ({ default: m.LogsPage })));
@@ -44,7 +47,30 @@ function lerRecolhida() {
   }
 }
 
+/** Indicador vivo do Autopilot na barra superior: só lê o resumo de Hoje. */
+function AutopilotBar() {
+  const { dados } = useHoje();
+  const ex = dados?.execucao ?? null;
+  return (
+    <AutopilotStatus
+      queued={dados ? (ex ? ex.porStatus.enviado : 0) : null}
+      failures={dados ? (ex ? ex.porStatus.falha : 0) : null}
+      lastRunAt={ex ? ex.concluidoEm ?? ex.iniciadoEm : null}
+      lastEventAt={dados?.ultimoEventoEm ?? null}
+      to="/plataforma?secao=hoje"
+    />
+  );
+}
+
 export function PlatformPage({ role }: { role: EntryRole }) {
+  return (
+    <HojeProvider>
+      <PlatformShell role={role} />
+    </HojeProvider>
+  );
+}
+
+function PlatformShell({ role }: { role: EntryRole }) {
   const { user } = useAuth();
   const [logoutError, setLogoutError] = useState('');
   const [collapsed, setCollapsed] = useState(lerRecolhida);
@@ -67,7 +93,9 @@ export function PlatformPage({ role }: { role: EntryRole }) {
           ? 'pessoas'
           : settings
             ? 'configuracoes'
-            : 'carteiras';
+            : section === 'carteiras'
+              ? 'carteiras'
+              : 'hoje';
   useEffect(() => {
     try {
       window.localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
@@ -117,9 +145,9 @@ export function PlatformPage({ role }: { role: EntryRole }) {
         )}
       >
         <Link
-          to="?secao=carteiras"
+          to="?secao=hoje"
           className="flex min-w-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#61ce70]"
-          aria-label="Tua Seguros — ir para Carteiras"
+          aria-label="Tua Seguros — ir para Hoje"
         >
           <img src="/tua-logo.png" alt="Tua Seguros" className={cn('w-auto', collapsed ? 'h-4' : 'h-[26px]')} />
         </Link>
@@ -176,7 +204,8 @@ export function PlatformPage({ role }: { role: EntryRole }) {
             <li className="truncate font-medium text-foreground" aria-current="page">{secaoAtual}</li>
           </ol>
         </nav>
-        <div className="ml-auto flex items-center">
+        <div className="ml-auto flex items-center gap-1">
+          <AutopilotBar />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -224,7 +253,9 @@ export function PlatformPage({ role }: { role: EntryRole }) {
           <PlatformErrorBoundary resetKey={activeSection}>
             {/* key={activeSection}: ao trocar de seção o bloco anterior desmonta na hora (sem ficar oculto à espera do chunk). */}
             <Suspense key={activeSection} fallback={<PageSkeleton label="Carregando seção…" />}>
-              {portais ? (
+              {activeSection === 'hoje' ? (
+                <HojePage />
+              ) : portais ? (
                 <PortaisPage />
               ) : d10 ? (
                 <D10Page />

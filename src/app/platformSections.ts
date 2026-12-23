@@ -1,6 +1,7 @@
 import {
   BriefcaseBusiness,
   CalendarClock,
+  House,
   KeyRound,
   ScrollText,
   Settings2,
@@ -8,7 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export type SectionId = 'carteiras' | 'd10' | 'portais' | 'logs' | 'pessoas' | 'configuracoes';
+export type SectionId = 'hoje' | 'carteiras' | 'd10' | 'portais' | 'logs' | 'pessoas' | 'configuracoes';
 
 export type PlatformSection = {
   id: SectionId;
@@ -19,6 +20,7 @@ export type PlatformSection = {
 
 /** Seções da plataforma: rótulo, destino e ícone, na ordem do menu lateral. */
 export const PLATFORM_SECTIONS: PlatformSection[] = [
+  { id: 'hoje', label: 'Hoje', to: '?secao=hoje', icon: House },
   { id: 'carteiras', label: 'Carteiras', to: '?secao=carteiras', icon: BriefcaseBusiness },
   { id: 'd10', label: 'D-10', to: '?secao=d10', icon: CalendarClock },
   { id: 'portais', label: 'Acessos aos portais', to: '?secao=portais', icon: KeyRound },
@@ -28,5 +30,5 @@ export const PLATFORM_SECTIONS: PlatformSection[] = [
 ];
 
 export function sectionLabel(id: SectionId) {
-  return PLATFORM_SECTIONS.find((s) => s.id === id)?.label ?? 'Carteiras';
+  return PLATFORM_SECTIONS.find((s) => s.id === id)?.label ?? 'Hoje';
 }
