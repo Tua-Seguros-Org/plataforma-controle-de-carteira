@@ -18,10 +18,12 @@ mostra um kanban por execução com a linha do tempo de cada item.
      (motivo `Sem credencial vinculada`), com o evento `elegivel`;
    - acesso com `situacao_login = 'logado'` e `testado_em` nos últimos 7 dias → `logado`
      (evento `reaproveitado`, sem novo login);
-   - caso contrário → `enviado`, marca `portal_acessos.teste_pedido_em = now()` e cria **um**
-     pedido em `public.tua_galt_pedidos` com `contrato = 'd10_logins'` e
-     `contexto = { execucao_id, acesso_ids: [...] }` (se já existe pedido pendente da mesma
-     execução, não duplica).
+   - caso contrário → `enviado`, marca `portal_acessos.teste_pedido_em = now()` e enfileira
+     um pedido em `public.tua_galt_pedidos` com `contrato = 'd10_logins'` e
+     `contexto = { execucao_id, acesso_ids: [...] }`. O índice `tua_galt_aberto` permite um
+     único pedido aberto por contrato (`resultado is null`): se já existe um `d10_logins`
+     aberto, ele passa a apontar para a execução nova e mantém a união dos `acesso_ids`
+     pendentes; senão, é criado um.
    - Sem snapshot na data da execução, usa o último snapshot até aquela data.
    - O mapa contrato → credencial (`tua_private.d10_acessos`) não depende do dia: se o snapshot
      ainda não tem mapa próprio, vale o último mapa até a data do snapshot; contrato fora do

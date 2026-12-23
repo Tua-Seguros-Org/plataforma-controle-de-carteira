@@ -61,7 +61,10 @@ async function workerRpc(name: string, body: Record<string, unknown>) {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(20000),
   })
-  if (!r.ok) throw new Error(`rpc ${name} ${r.status}`)
+  if (!r.ok) {
+    const texto = await r.text().catch(() => '')
+    throw new Error(`rpc ${name} ${r.status}${texto ? ` ${texto.slice(0, 160)}` : ''}`)
+  }
   const txt = await r.text()
   try {
     return JSON.parse(txt)
