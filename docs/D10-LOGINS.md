@@ -23,6 +23,9 @@ mostra um kanban por execução com a linha do tempo de cada item.
      `contexto = { execucao_id, acesso_ids: [...] }` (se já existe pedido pendente da mesma
      execução, não duplica).
    - Sem snapshot na data da execução, usa o último snapshot até aquela data.
+   - O mapa contrato → credencial (`tua_private.d10_acessos`) não depende do dia: se o snapshot
+     ainda não tem mapa próprio, vale o último mapa até a data do snapshot; contrato fora do
+     mapa fica `sem_credencial`.
 4. O Galt externo lê os casos (`login_casos`) e devolve o resultado de cada acesso
    (`login_resultado_acesso`).
 5. A tela (D-10 → **Kanban**) abre na execução mais recente com itens, permite escolher outra
