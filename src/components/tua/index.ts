@@ -21,12 +21,16 @@
  * <ConfirmDialog open={aberto} onOpenChange={setAberto} title="Remover acesso?" onConfirm={remover} tone="destructive" />
  * ```
  */
+export { AttentionList } from './AttentionList';
+export type { AttentionItem } from './AttentionList';
+export { AutopilotStatus } from './AutopilotStatus';
 export { ConfirmDialog } from './ConfirmDialog';
 export { DataTable } from './DataTable';
 export type { DataTableColumn, DataTableColumnKind, DataTableProps, TableSort } from './DataTable';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { Field } from './Field';
+export { Inspector } from './Inspector';
 export type { FieldProps } from './Field';
 export { KanbanBoard } from './KanbanBoard';
 export type { KanbanColumnDef } from './KanbanBoard';
