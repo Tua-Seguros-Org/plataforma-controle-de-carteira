@@ -35,7 +35,11 @@ export type D10Hoje = {
 };
 
 export type HojeEstado = { dados: D10Hoje | null; erro: string; carregando: boolean };
-export type HojeValor = HojeEstado & { atualizar: () => Promise<void> };
+export type HojeValor = HojeEstado & {
+  atualizar: () => Promise<void>;
+  /** true quando o canal em tempo real está assinado (fora isso, vale o polling de 15 s). */
+  aoVivo: boolean;
+};
 
 export const HojeContext = createContext<HojeValor | null>(null);
 

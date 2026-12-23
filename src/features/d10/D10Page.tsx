@@ -32,6 +32,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useTuaRealtime, type AvisoTua } from '@/lib/realtime';
 import { cn } from '@/lib/utils';
 import { D10ItemInspector, SeloLoginItem } from './D10ItemInspector';
 
@@ -293,12 +294,40 @@ export function D10Page() {
     Date.now() - new Date(execKanban.concluido_em ?? execKanban.iniciado_em).getTime() < 120000;
   const precisaPoll = visao === 'kanban' && (temEnviado || execRodando || recemConcluida);
 
-  /* Atualiza o quadro a cada 2 s enquanto houver login aguardando o Galt (ou a execução rodando). */
+  /* Realtime: o aviso do banco dispara uma releitura; sem o canal, o polling de 2 s continua valendo. */
+  const recarga = useRef<number | null>(null);
+  const aoAviso = useCallback(
+    (aviso: AvisoTua) => {
+      if (recarga.current !== null) return;
+      recarga.current = window.setTimeout(() => {
+        recarga.current = null;
+        if (document.visibilityState !== 'visible') return;
+        if (visao === 'kanban') void carregarKanban(kanbanExec);
+        if (
+          aviso.tabela === 'd10_execucoes' ||
+          aviso.tabela === 'd10_login_itens' ||
+          aviso.tabela === 'portal_acessos'
+        ) {
+          void carregarDados();
+        }
+      }, 600);
+    },
+    [carregarDados, carregarKanban, kanbanExec, visao],
+  );
+  const aoVivo = useTuaRealtime(aoAviso);
+  useEffect(
+    () => () => {
+      if (recarga.current !== null) window.clearTimeout(recarga.current);
+    },
+    [],
+  );
+
+  /* Sem o canal ao vivo, atualiza o quadro a cada 2 s enquanto houver login aguardando o Galt (ou rodando). */
   useEffect(() => {
     if (!precisaPoll) return;
-    const id = window.setInterval(() => void carregarKanban(kanbanExec), 2000);
+    const id = window.setInterval(() => void carregarKanban(kanbanExec), aoVivo ? 20000 : 2000);
     return () => window.clearInterval(id);
-  }, [precisaPoll, carregarKanban, kanbanExec]);
+  }, [precisaPoll, carregarKanban, kanbanExec, aoVivo]);
 
   async function rodar() {
     setErro('');
@@ -721,9 +750,11 @@ export function D10Page() {
         />
       )}
 
-      {precisaPoll && (
+      {(precisaPoll || aoVivo) && (
         <p role="status" className="text-xs text-muted-foreground">
-          Atualizando a cada 2 s enquanto houver login aguardando o Galt.
+          {aoVivo
+            ? 'Atualiza ao vivo quando o Autopilot grava um resultado.'
+            : 'Atualizando a cada 2 s enquanto houver login aguardando o Galt.'}
         </p>
       )}
     </section>

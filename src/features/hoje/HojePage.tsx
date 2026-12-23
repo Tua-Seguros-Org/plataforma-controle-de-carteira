@@ -54,7 +54,7 @@ function decorridoCurto(iso: string | null) {
 }
 
 export function HojePage() {
-  const { dados, erro, carregando, atualizar } = useHoje();
+  const { dados, erro, carregando, atualizar, aoVivo } = useHoje();
   const navigate = useNavigate();
   const [rodando, setRodando] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -187,7 +187,11 @@ export function HojePage() {
         titleId="hoje-titulo"
         kicker="Cockpit operacional"
         title="Hoje"
-        description="O que precisa de você agora, derivado da última execução do D-10 e dos acessos aos portais. Atualiza sozinho a cada 15 s."
+        description={
+          aoVivo
+            ? 'O que precisa de você agora, derivado da última execução do D-10 e dos acessos aos portais. Atualiza ao vivo quando o Autopilot grava um resultado.'
+            : 'O que precisa de você agora, derivado da última execução do D-10 e dos acessos aos portais. Atualiza sozinho a cada 15 s.'
+        }
         actions={
           <>
             <Button
@@ -235,7 +239,7 @@ export function HojePage() {
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Última leitura às {horaCurta(dados.geradoEm)}.
+            Última leitura às {horaCurta(dados.geradoEm)}.{aoVivo ? ' Atualização ao vivo ativa.' : ''}
           </p>
         </>
       )}
