@@ -46,7 +46,25 @@ Cabeçalhos: `Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY`, `apikey: $SUPAB
 
 As duas ops abaixo exigem a chave de serviço (`auth.jwt()->>'role' = 'service_role'`); com JWT
 de usuário a resposta é `403 PT403`. As ops de tela (`iniciar`, `execucao`, `execucoes`,
-`resumo`, `listar`, `login_iniciar`, `login_itens`) exigem owner/admin da TUA.
+`resumo`, `listar`, `login_iniciar`, `login_itens`, `hoje`, `login_reenviar`) exigem owner/admin da TUA.
+
+### `hoje` — resumo do cockpit (Hoje e Autopilot)
+
+`p_args = {}`. Devolve, em uma chamada, a última execução com itens
+(`id`, `status`, `dataRef`, `iniciadoEm`, `concluidoEm`, `duracaoSegundos`, `total`, `itens`,
+`porStatus { pendente, enviado, logado, falha, semCredencial, concluido }`), `ultimaTentativaEm`
+(último evento `tentativa`), `ultimoEventoEm` (último `tentativa`/`resultado` ou tentativa de
+portal), `acessos { total, logados, pendentes, recusados, impedidos, dadosPendentes, naoTestados,
+ultimoTesteEm }` (só ativos) e `geradoEm`. A tela atualiza a leitura a cada 15 s.
+
+### `login_reenviar` — corrigir e re-testar um item em falha
+
+`p_args = { "item_id": 123 }`. Só aceita item em `falha` com credencial vinculada:
+volta o item para `enviado` (motivo limpo), grava o evento `enviado` na linha do tempo do item,
+marca `portal_acessos.teste_pedido_em = now()` e reenfileira o `acesso_id` no pedido aberto
+`d10_logins` (`tua_galt_pedidos`), criando um se não houver. Resposta:
+`{ itemId, execucaoId, status: "enviado", pedidoId }`. Erros: `PT404` (item), `PT409` (item não
+está mais em falha), `PT422` (item sem credencial).
 
 ### `login_casos` — credenciais com itens `enviado`
 
@@ -91,6 +109,16 @@ curl -sS -X POST "https://ppnlkjsoxhjrhutzivng.supabase.co/rest/v1/rpc/tua_d10" 
 - Resposta: `{ acessoId, resultado, status, motivo, tentativaId, execucaoId, itensFechados }`.
   Repetir para um acesso já fechado devolve `itensFechados: 0` (o resultado continua sendo
   aplicado no `portal_acessos`).
+
+## Inspector e credencial
+
+O drawer do cartão do kanban (e o da linha da tabela de Acessos aos portais) é o mesmo
+componente `Inspector`. Para um item em `falha`, o formulário "Corrigir e re-testar" lê a
+credencial por `tua_acessos` (`acessos.obter { id }`, que devolve um acesso por id — a resposta
+de `login_itens` continua sem senha), salva usuário/senha/código da empresa com
+`acessos.salvar` e chama `login_reenviar`. Em Acessos aos portais o mesmo formulário salva e
+chama `acessos.testar`; ao mudar a credencial, `acessos.salvar` limpa `teste_pedido_em` para o
+novo teste não cair no limite de 10 minutos.
 
 ## Observações para o worker
 

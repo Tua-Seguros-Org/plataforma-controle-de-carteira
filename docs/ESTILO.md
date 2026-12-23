@@ -63,6 +63,9 @@ Importe sempre pelo barril `@/components/tua`.
 | `Field` | todo campo de formulário: rótulo, dica, erro e `aria-*` ligados ao controle filho |
 | `StatusBadge` | selo semântico de estado (tabela de tons acima) |
 | `KanbanBoard` | quadro em colunas por etapa do fluxo, com contador em cada título, cartões clicáveis e "Mostrar mais"; no celular vira abas das mesmas colunas |
+| `Inspector` | drawer único de detalhe (à direita): dados, `Timeline` e ações de um contrato, credencial, evento ou pessoa; abre por clique ou Enter, fecha com Esc e devolve o foco ao acionador |
+| `AttentionList` | fila de atenção de Hoje: cada bloco traz número, uma frase do porquê e uma única ação que leva à visão já filtrada; bloco com zero não entra |
+| `AutopilotStatus` | indicador vivo da barra superior (`Na fila N · Falhas M · última rodada há X min`), com ponto verde pulsando em evento recente, âmbar com fila e cinza ocioso; clicar leva a Hoje |
 | `Timeline` | linha do tempo vertical (etapa, hora, detalhe e quem fez) em drawer, histórico ou auditoria de um item |
 | `KpiCard` | número-chave no topo da tela (rótulo, valor, apoio e tom) |
 | `ConfirmDialog` | confirmação antes de ação sensível; `tone="destructive"` para excluir/revogar |
@@ -95,6 +98,15 @@ const colunas: KanbanColumnDef[] = [
 ```
 
 ```tsx
+<Inspector open={aberto} onOpenChange={setAberto} title={item.cliente} description={item.operadora}>
+  <StatusBadge tone="bad" dot>Falha no login</StatusBadge>
+  <Timeline label="Linha do tempo do login" entries={eventos} />
+</Inspector>
+<AttentionList items={[{ key: 'falha', count: 3, tone: 'bad', title: 'Login com falha no D-10', reason: '…', action: { label: 'Ver falhas no D-10', to: '/plataforma?secao=d10&visao=kanban&status=falha' } }]} />
+<AutopilotStatus queued={41} failures={1} lastRunAt="2026-12-23T13:38:20Z" lastEventAt="…" to="/plataforma?secao=hoje" />
+```
+
+```tsx
 <PageHeader kicker="Operação D-10" title="Vencimentos D-10" description="Contratos com vencimento nos próximos dias." actions={<Button>Rodar apuração</Button>} />
 <KpiCard label="Vencem em 10 dias" value={12} hint="3 sem login confirmado" tone="warn" />
 <Field label="E-mail" hint="pessoa@tuaseguros.com.br" error={erro} required><Input value={email} onChange={…} /></Field>
@@ -117,6 +129,14 @@ const colunas: KanbanColumnDef[] = [
 - **Kanban e linha do tempo**: use `KanbanBoard` e `Timeline` do kit. Coluna sem item mostra o
   texto de `empty` (nunca um espaço em branco); o cartão é um botão quando abre detalhe; a
   linha do tempo ordena do evento mais antigo ao mais recente.
+- **Inspector**: todo detalhe de item (cartão do kanban, linha da tabela) abre no `Inspector` —
+  um drawer só, à direita, com título acessível, dados, `Timeline` e ações. Ele abre por clique
+  ou Enter, fecha com Esc e devolve o foco ao acionador; ação que muda credencial e reenvia
+  teste passa por `ConfirmDialog` antes.
+- **Hoje é a rota padrão** de `/plataforma` (`?secao=hoje`): fila de atenção com dados reais
+  (op `hoje` da RPC `tua_d10`) e atalhos que levam à visão já filtrada (`d10&visao=kanban&status=…`,
+  `portais&situacao=pendencia`). Bloco com zero não aparece; estado vazio discreto quando nada
+  pede atenção. A barra superior mostra o `AutopilotStatus`, que só informa — não pausa nem roda.
 - **Toda lista tem três estados**: carregando (`PageSkeleton`), vazio (`EmptyState`) e erro
   (`ErrorState` com retry). Lista longa: `pageSize={25}` ou `pageSize={false}` (scroll
   virtual acima de 200 linhas), nunca tabela própria.
