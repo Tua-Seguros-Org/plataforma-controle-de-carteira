@@ -62,6 +62,8 @@ Importe sempre pelo barril `@/components/tua`.
 | `DataTable` | qualquer lista tabular: colunas tipadas, busca, ordenação, densidade, CSV, vazio/erro/carregando |
 | `Field` | todo campo de formulário: rótulo, dica, erro e `aria-*` ligados ao controle filho |
 | `StatusBadge` | selo semântico de estado (tabela de tons acima) |
+| `KanbanBoard` | quadro em colunas por etapa do fluxo, com contador em cada título, cartões clicáveis e "Mostrar mais"; no celular vira abas das mesmas colunas |
+| `Timeline` | linha do tempo vertical (etapa, hora, detalhe e quem fez) em drawer, histórico ou auditoria de um item |
 | `KpiCard` | número-chave no topo da tela (rótulo, valor, apoio e tom) |
 | `ConfirmDialog` | confirmação antes de ação sensível; `tone="destructive"` para excluir/revogar |
 | `EmptyState` | lista ou painel sem dados, com ação quando houver |
@@ -80,6 +82,16 @@ const colunas: DataTableColumn<Acesso>[] = [
   { id: 'acoes', header: <span className="sr-only">Ações</span>, kind: 'actions', cell: (a) => <Button size="sm" variant="ghost">Abrir</Button> },
 ];
 <DataTable data={acessos} columns={colunas} searchable exportCsv exportFileName="acessos.csv" sort={ordem} onSortChange={setOrdem} pageSize={25} />
+```
+
+```tsx
+const colunas: KanbanColumnDef[] = [
+  { id: 'pendente', title: 'Pendente', tone: 'warn', empty: 'Nada pendente.' },
+  { id: 'ok', title: 'Login confirmado', shortTitle: 'Confirmado', tone: 'ok' },
+];
+<KanbanBoard columns={colunas} items={itens} columnId={(i) => i.coluna} cardKey={(i) => i.id}
+  renderCard={(i) => <div>{i.cliente}</div>} onItemClick={(i) => abrir(i)} label="Logins por etapa" />
+<Timeline label="Linha do tempo do login" entries={eventos.map((e) => ({ key: e.id, em: e.em, label: e.etapa, detail: e.detalhe, tone: 'info' }))} />
 ```
 
 ```tsx
@@ -102,6 +114,9 @@ const colunas: DataTableColumn<Acesso>[] = [
   direto na tela.
 - **Filtros, busca e ordenação na URL**: `useUrlParam`/`useUrlParams`/`useUrlSort`, para o
   link reproduzir a visão. Preserve `secao`, `grupo` e `aba` do shell.
+- **Kanban e linha do tempo**: use `KanbanBoard` e `Timeline` do kit. Coluna sem item mostra o
+  texto de `empty` (nunca um espaço em branco); o cartão é um botão quando abre detalhe; a
+  linha do tempo ordena do evento mais antigo ao mais recente.
 - **Toda lista tem três estados**: carregando (`PageSkeleton`), vazio (`EmptyState`) e erro
   (`ErrorState` com retry). Lista longa: `pageSize={25}` ou `pageSize={false}` (scroll
   virtual acima de 200 linhas), nunca tabela própria.

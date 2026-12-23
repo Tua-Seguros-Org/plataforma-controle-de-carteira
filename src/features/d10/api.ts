@@ -71,3 +71,50 @@ export async function iniciarD10(): Promise<{ execucaoId: number; status: string
   }
   return data as { execucaoId: number; status: string };
 }
+
+export type D10LoginStatus = 'pendente' | 'enviado' | 'logado' | 'falha' | 'sem_credencial' | 'concluido';
+
+export type D10LoginEvento = { id: number; em: string; etapa: string; detalhe: string | null; ator: string | null };
+
+export type D10LoginItem = {
+  id: number;
+  contratoId: number;
+  acessoId: string | null;
+  status: D10LoginStatus;
+  motivo: string | null;
+  tentativaId: number | null;
+  criadoEm: string;
+  atualizadoEm: string;
+  cliente: string;
+  operadora: string;
+  produto: string;
+  policyNumber: string;
+  dueDate: string | null;
+  diasRestantes: number | null;
+  portal: string | null;
+  usuario: string | null;
+  eventos: D10LoginEvento[];
+};
+
+export type D10LoginTotais = {
+  pendente: number;
+  logado: number;
+  falha: number;
+  concluido: number;
+  enviado: number;
+  semCredencial: number;
+  total: number;
+};
+
+export type D10LoginItens = {
+  execucaoId: number | null;
+  status: string | null;
+  dataRef: string | null;
+  itens: D10LoginItem[];
+  totais: D10LoginTotais;
+};
+
+/** Itens de login da execução (sem execucao_id: a execução mais recente que tem itens). */
+export async function loginItens(execucaoId?: number | null): Promise<D10LoginItens> {
+  return d10Rpc<D10LoginItens>('login_itens', execucaoId ? { execucao_id: execucaoId } : {});
+}

@@ -161,6 +161,24 @@ async function executar(execucaoId: number | null, mol: string, dias: number) {
           janelaAte: ate,
         },
       })
+      // Monta os itens de login da execução (idempotente) e enfileira o pedido ao Galt.
+      // Sem credenciais na resposta: só os contadores, para o log da tela.
+      try {
+        const r = (await workerRpc('tua_d10', { p_op: 'login_iniciar', p_args: { execucao_id: execucaoId } })) as {
+          itens?: number
+          porStatus?: Record<string, number>
+          acessosUnicos?: number
+        } | null
+        if (r && typeof r.itens === 'number') {
+          const por = r.porStatus ?? {}
+          await log(
+            `Logins: ${r.itens} contratos — ${por.logado ?? 0} já confirmados, ${por.enviado ?? 0} enviados ao Galt` +
+              `${r.acessosUnicos ? ` (${r.acessosUnicos} credenciais a testar)` : ''}, ${por.sem_credencial ?? 0} sem credencial.`,
+          )
+        }
+      } catch (e) {
+        await log(`Itens de login não foram montados: ${e instanceof Error ? e.message : String(e)}`, 'erro')
+      }
     }
     return payload
   } catch (e) {
