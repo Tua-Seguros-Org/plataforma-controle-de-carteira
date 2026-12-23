@@ -59,7 +59,7 @@ export function Timeline({ entries, label, empty = 'Sem eventos registrados.', c
               </time>
             </div>
             {e.detail && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{e.detail}</p>}
-            {e.meta && <p className="text-[11px] text-muted-foreground/90 [overflow-wrap:anywhere]">{e.meta}</p>}
+            {e.meta && <p className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">{e.meta}</p>}
           </div>
         </li>
       ))}
