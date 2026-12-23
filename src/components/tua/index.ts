@@ -34,6 +34,7 @@ export { Inspector } from './Inspector';
 export type { FieldProps } from './Field';
 export { KanbanBoard } from './KanbanBoard';
 export type { KanbanColumnDef } from './KanbanBoard';
+export { Kbd } from './Kbd';
 export { KpiCard } from './KpiCard';
 export { avisarErro, avisarFeito, avisarInfo } from './notify';
 export { PageHeader } from './PageHeader';

@@ -114,6 +114,25 @@ export type D10LoginItens = {
   totais: D10LoginTotais;
 };
 
+export type D10BuscaItem = {
+  tipo: 'contrato' | 'credencial';
+  id: string;
+  titulo: string;
+  subtitulo: string;
+  situacao?: string | null;
+  tela: 'd10' | 'portais';
+  /** Palavra que filtra a tela de destino (apólice do contrato ou cliente da credencial). */
+  termo: string;
+  rota: string;
+};
+
+export type D10Busca = { q: string; total: number; itens: D10BuscaItem[] };
+
+/** Busca global (op busca): contratos do D-10 e credenciais dos portais, sem senha. */
+export async function buscarGlobal(termo: string): Promise<D10Busca> {
+  return d10Rpc<D10Busca>('busca', { q: termo });
+}
+
 /** Itens de login da execução (sem execucao_id: a execução mais recente que tem itens). */
 export async function loginItens(execucaoId?: number | null): Promise<D10LoginItens> {
   return d10Rpc<D10LoginItens>('login_itens', execucaoId ? { execucao_id: execucaoId } : {});

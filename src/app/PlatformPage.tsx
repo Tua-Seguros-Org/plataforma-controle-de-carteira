@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { signOut, useAuth } from '@/features/auth';
 import { Button } from '@/components/ui/button';
@@ -11,13 +11,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { AutopilotStatus, PageSkeleton } from '@/components/tua';
+import { AutopilotStatus, Kbd, PageSkeleton } from '@/components/tua';
 import type { EntryRole } from '@/features/acessos/PlatformEntry';
 import { accessUrl, isAccessTab } from '@/features/configuracoes/navigation';
 import { cn } from '@/lib/utils';
 import { HojeProvider } from '@/features/hoje/HojeProvider';
 import { useHoje } from '@/features/hoje/hoje';
 import { PlatformErrorBoundary } from './PlatformErrorBoundary';
+import { CommandPalette } from './CommandPalette';
 import { PlatformNav } from './PlatformNav';
 import { sectionLabel, type SectionId } from './platformSections';
 import './shell.css';
@@ -38,6 +39,13 @@ const SecaoConfiguracoes = lazy(() =>
 );
 
 const SIDEBAR_KEY = 'tua.plataforma.sidebar-recolhida';
+
+/** Rótulo do atalho da paleta: ⌘K no Mac, Ctrl K nos outros sistemas. */
+function atalhoDaPaleta() {
+  if (typeof navigator === 'undefined') return 'Ctrl K';
+  const sistema = `${navigator.platform ?? ''} ${navigator.userAgent ?? ''}`;
+  return /mac|iphone|ipad/i.test(sistema) ? '⌘K' : 'Ctrl K';
+}
 
 function lerRecolhida() {
   try {
@@ -75,6 +83,8 @@ function PlatformShell({ role }: { role: EntryRole }) {
   const [logoutError, setLogoutError] = useState('');
   const [collapsed, setCollapsed] = useState(lerRecolhida);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paletaAberta, setPaletaAberta] = useState(false);
+  const [atalho] = useState(atalhoDaPaleta);
   const [params] = useSearchParams();
   const section = params.get('secao');
   const settings = section === 'configuracoes';
@@ -107,6 +117,18 @@ function PlatformShell({ role }: { role: EntryRole }) {
   useEffect(() => {
     document.title = `${sectionLabel(activeSection)} · Plataforma Tua`;
   }, [activeSection]);
+
+  /* ⌘K / Ctrl+K abre e fecha a paleta de comandos em qualquer seção. */
+  useEffect(() => {
+    function aoTeclar(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      if (event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      setPaletaAberta((aberta) => !aberta);
+    }
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  }, []);
 
   if (isAccessTab(section)) {
     return <Navigate replace to={accessUrl(section, section === 'convites' && params.has('adicionar'))} />;
@@ -205,6 +227,19 @@ function PlatformShell({ role }: { role: EntryRole }) {
           </ol>
         </nav>
         <div className="ml-auto flex items-center gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setPaletaAberta(true)}
+            aria-label={`Buscar ou agir (${atalho})`}
+            aria-keyshortcuts="Meta+K Control+K"
+            className="h-8 gap-2 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
+          >
+            <Search size={15} aria-hidden="true" />
+            <span className="hidden lg:inline">Buscar ou agir…</span>
+            <Kbd className="hidden sm:inline-flex">{atalho}</Kbd>
+          </Button>
           <AutopilotBar />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -242,6 +277,8 @@ function PlatformShell({ role }: { role: EntryRole }) {
           </DropdownMenu>
         </div>
       </header>
+
+      <CommandPalette open={paletaAberta} onOpenChange={setPaletaAberta} />
 
       <main id="tua-conteudo" className="min-w-0" aria-label="Área principal">
         <div className="tua-page">
