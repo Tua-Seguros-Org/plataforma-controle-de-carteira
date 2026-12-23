@@ -18,35 +18,45 @@ end;
 $fn$;
 revoke all on function tua_private.tua_realtime_aviso() from public, anon, authenticated;
 
-drop trigger if exists tua_rt_d10_login_itens on tua_private.d10_login_itens;
-create trigger tua_rt_d10_login_itens after insert or update or delete on tua_private.d10_login_itens
-  for each statement execute function tua_private.tua_realtime_aviso();
-drop trigger if exists tua_rt_d10_login_eventos on tua_private.d10_login_eventos;
-create trigger tua_rt_d10_login_eventos after insert or update or delete on tua_private.d10_login_eventos
-  for each statement execute function tua_private.tua_realtime_aviso();
-drop trigger if exists tua_rt_d10_execucoes on tua_private.d10_execucoes;
-create trigger tua_rt_d10_execucoes after insert or update or delete on tua_private.d10_execucoes
-  for each statement execute function tua_private.tua_realtime_aviso();
-drop trigger if exists tua_rt_portal_acessos on tua_private.portal_acessos;
-create trigger tua_rt_portal_acessos after insert or update or delete on tua_private.portal_acessos
-  for each statement execute function tua_private.tua_realtime_aviso();
-drop trigger if exists tua_rt_portal_tentativas on tua_private.portal_tentativas;
-create trigger tua_rt_portal_tentativas after insert or update or delete on tua_private.portal_tentativas
-  for each statement execute function tua_private.tua_realtime_aviso();
+-- No Supabase hospedado existem o schema realtime (realtime.send) e realtime.messages; no Postgres
+-- local dos testes (pglite) não. Gatilhos e política só são criados quando o Realtime existe.
+do $bloco$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'realtime') then
+    execute $sql$drop trigger if exists tua_rt_d10_login_itens on tua_private.d10_login_itens$sql$;
+    execute $sql$create trigger tua_rt_d10_login_itens after insert or update or delete on tua_private.d10_login_itens
+      for each statement execute function tua_private.tua_realtime_aviso()$sql$;
+    execute $sql$drop trigger if exists tua_rt_d10_login_eventos on tua_private.d10_login_eventos$sql$;
+    execute $sql$create trigger tua_rt_d10_login_eventos after insert or update or delete on tua_private.d10_login_eventos
+      for each statement execute function tua_private.tua_realtime_aviso()$sql$;
+    execute $sql$drop trigger if exists tua_rt_d10_execucoes on tua_private.d10_execucoes$sql$;
+    execute $sql$create trigger tua_rt_d10_execucoes after insert or update or delete on tua_private.d10_execucoes
+      for each statement execute function tua_private.tua_realtime_aviso()$sql$;
+    execute $sql$drop trigger if exists tua_rt_portal_acessos on tua_private.portal_acessos$sql$;
+    execute $sql$create trigger tua_rt_portal_acessos after insert or update or delete on tua_private.portal_acessos
+      for each statement execute function tua_private.tua_realtime_aviso()$sql$;
+    execute $sql$drop trigger if exists tua_rt_portal_tentativas on tua_private.portal_tentativas$sql$;
+    execute $sql$create trigger tua_rt_portal_tentativas after insert or update or delete on tua_private.portal_tentativas
+      for each statement execute function tua_private.tua_realtime_aviso()$sql$;
 
--- Só quem é gestor ativo da Tua (owner/admin) pode assinar o canal privado tua:d10.
-drop policy if exists tua_d10_broadcast_leitura on realtime.messages;
-create policy tua_d10_broadcast_leitura on realtime.messages
-  for select to authenticated
-  using (
-    realtime.messages.topic = 'tua:d10'
-    and realtime.messages.extension = 'broadcast'
-    and exists (
-      select 1 from public.tua_memberships m
-      where m.user_id = (select auth.uid())
-        and m.organization = 'tua'
-        and m.status = 'active'
-        and m.management_role in ('owner', 'admin')
-    )
-  );
+    -- Só quem é gestor ativo da Tua (owner/admin) assina o canal privado tua:d10.
+    if to_regclass('realtime.messages') is not null then
+      execute $sql$drop policy if exists tua_d10_broadcast_leitura on realtime.messages$sql$;
+      execute $sql$create policy tua_d10_broadcast_leitura on realtime.messages
+        for select to authenticated
+        using (
+          realtime.messages.topic = 'tua:d10'
+          and realtime.messages.extension = 'broadcast'
+          and exists (
+            select 1 from public.tua_memberships m
+            where m.user_id = (select auth.uid())
+              and m.organization = 'tua'
+              and m.status = 'active'
+              and m.management_role in ('owner', 'admin')
+          )
+        )$sql$;
+    end if;
+  end if;
+end;
+$bloco$;
 commit;
